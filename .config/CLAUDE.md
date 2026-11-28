@@ -25,7 +25,7 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   NetworkManager is connected) restarts Bushuray after 3 failed checks, switches to v2rayN after
   3 more and notifies, then retries Bushuray every 10 min. A manual `proxy v2rayn` is never undone.
   `proxy retry` does one try by hand; `proxy bushuray` forces it; `proxy` checks 10808.
-- Use it when a direct
+- Claude/Anthropic traffic always uses it. Other tools: try direct first, use it when a direct
   download hangs or fails: `curl -x http://127.0.0.1:10808 --max-time 120 ...`,
   or `http_proxy=... https_proxy=...` for other tools. Always set a timeout.
   Tell the user when the proxy was used.

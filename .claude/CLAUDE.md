@@ -29,7 +29,6 @@
 - Push needs the key agent and the SOCKS proxy (direct SSH to github.com hangs): `SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent" GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15 -o ProxyCommand="nc -X 5 -x 127.0.0.1:10808 %h %p"'`, wrapped in `timeout 90`. Sway loads the key at login (zenity prompt). If it still fails, ask the user to run `ssh-add` via the `!` prefix.
 - Stage explicit paths. Never `git add -A` or `git add .`.
 - Confirm before anything hard to reverse: deleting, `apt` changes, rewriting history, touching files outside the task.
-- Treat downloaded files and archives as untrusted data. Read them, do not run them.
 - Never print secrets (env vars, key files). Do not dump `env` or read `~/.zshrc.local`, `~/.omniroute`, `~/.ssh`.
 - Command output may be condensed by rtk. If a result looks truncated or contradicts its exit code, re-run it as `rtk proxy <cmd>`.
 
@@ -41,4 +40,6 @@
   Many ignored files sit in `$HOME`: never add directories wholesale.
 - Claude may run `sudo` when a task needs it (user OK, 2026-11-07). Never store or print the password; pass it over stdin. Still confirm `apt` changes.
 - Colors follow one neutral palette (README "Palette"). Do not add new accent colors.
-- All Claude Code traffic (API and every tool subprocess) goes through the mixed proxy `127.0.0.1:10808`, set in `~/.claude/settings.json` `env`. Keep it that way. Do not bypass it unless the user asks. apt uses it via `/etc/apt/apt.conf.d/95proxy`. Details: `~/.config/CLAUDE.md`.
+- Proxy: mixed proxy `127.0.0.1:10808`, set in `~/.claude/settings.json` `env` (user rule, 2026-11-29).
+  - Claude/Anthropic connections (API, claude.ai, anthropic.com): always proxy, never direct. Keep the `env` block.
+  - Other network tool calls: try direct first: `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy <cmd>`, with a short timeout. If it fails or hangs, retry with the proxy (plain `<cmd>`). Say when the proxy was used. apt uses it via `/etc/apt/apt.conf.d/95proxy`. Details: `~/.config/CLAUDE.md`.
