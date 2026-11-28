@@ -26,7 +26,7 @@
 
 ## Git and safety
 - After a finished change, commit without asking. Push without asking whenever losing the local copy would lose real work; in practice, push after each finished change that works (user standing instruction, 2026-11-22, replaces the 2026-11-06 milestone rule). Never amend or force-push unless told. No Claude attribution lines in commits or PRs.
-- Push needs the key agent and the SOCKS proxy (direct SSH to github.com hangs): `SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent" GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15 -o ProxyCommand="nc -X 5 -x 127.0.0.1:10808 %h %p"'`, wrapped in `timeout 90`. Sway loads the key at login (zenity prompt). If it still fails, ask the user to run `ssh-add` via the `!` prefix.
+- Push needs the key agent: `SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent"`. Try direct SSH first (user rule, 2026-11-29): `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15'`, wrapped in `timeout 45`. If it fails or hangs, retry with the SOCKS proxy: `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15 -o ProxyCommand="nc -X 5 -x 127.0.0.1:10808 %h %p"'`, wrapped in `timeout 90`. Sway loads the key at login (zenity prompt). If it still fails, ask the user to run `ssh-add` via the `!` prefix.
 - Stage explicit paths. Never `git add -A` or `git add .`.
 - Confirm before anything hard to reverse: deleting, `apt` changes, rewriting history, touching files outside the task.
 - Never print secrets (env vars, key files). Do not dump `env` or read `~/.zshrc.local`, `~/.omniroute`, `~/.ssh`.
