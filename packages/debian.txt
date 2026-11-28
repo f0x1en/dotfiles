@@ -138,3 +138,7 @@ nvtop
 v4l-utils
 guvcview
 sqlite3
+tesseract-ocr
+tesseract-ocr-eng
+tesseract-ocr-fas
+tesseract-ocr-ara
