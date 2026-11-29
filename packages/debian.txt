@@ -142,3 +142,5 @@ tesseract-ocr
 tesseract-ocr-eng
 tesseract-ocr-fas
 tesseract-ocr-ara
+v4l2loopback-dkms
+v4l2loopback-utils
