@@ -4,9 +4,7 @@
 # proxy v2rayn      switch to v2rayN's last config (kept across reboots)
 # proxy retry       try Bushuray, else back to v2rayN
 # proxy watch       proxy-watch.service: while online, restart Bushuray after 3 failed checks,
-#                   switch to v2rayN after 3 more, then retry Bushuray every 10 min
-
-AUTO=$HOME/.local/state/proxy-auto # exists when watch, not the user, switched to v2rayN
+#                   notify after 3 more (never switches to v2rayN)
 
 ok() { # $1 = proxy URL
     curl -s -o /dev/null -m 10 --noproxy '' -x "${1:-socks5h://127.0.0.1:10808}" \
@@ -39,34 +37,23 @@ retry() { use bushuray; ok || { use v2rayn; return 1; }; }
 
 watch() {
     sleep 60 # at login the network is not up yet
-    f=0 t=0  # failed checks on Bushuray, ticks on v2rayN
+    f=0      # failed checks on Bushuray
     while sleep 20; do
         nmcli -t -f STATE general | grep -qx 'connected\|connected (site only)' || { f=0; continue; }
-        case $(engine) in
-        bushuray)
-            t=0
-            if ok; then f=0; else f=$((f + 1)); fi
-            [ $f = 3 ] && systemctl --user restart bushuray
-            if [ $f = 6 ]; then
-                f=0
-                use v2rayn && touch "$AUTO"
-                notify-send -a proxy -u critical "Proxy on v2rayN" "Bushuray failed after a restart. Retry every 10 min."
-            fi ;;
-        v2rayn)
+        [ "$(engine)" = bushuray ] || { f=0; continue; }
+        if ok; then f=0; else f=$((f + 1)); fi
+        [ $f = 3 ] && systemctl --user restart bushuray
+        if [ $f = 6 ]; then
             f=0
-            [ -e "$AUTO" ] || continue
-            t=$((t + 1))
-            [ $t -ge 30 ] || continue
-            t=0
-            retry && rm -f "$AUTO" && notify-send -a proxy "Proxy back on Bushuray" ;;
-        esac
+            notify-send -a proxy -u critical "Bushuray down" "Failed after a restart. Run: proxy v2rayn"
+        fi
     done
 }
 
 case "$1" in
 "") status ;;
-bushuray | v2rayn) rm -f "$AUTO"; use "$1"; status ;;
-retry) rm -f "$AUTO"; retry; status ;;
+bushuray | v2rayn) use "$1"; status ;;
+retry) retry; status ;;
 watch) watch ;;
 *) sed -n '2,7p' "$0" | cut -c3-; exit 2 ;;
 esac

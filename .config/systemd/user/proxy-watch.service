@@ -1,5 +1,5 @@
 [Unit]
-Description=Restart Bushuray when it stops working, then switch to v2rayN (proxy watch)
+Description=Restart Bushuray when it stops working, notify if still down (proxy watch)
 
 [Service]
 ExecStart=%h/.local/bin/proxy watch

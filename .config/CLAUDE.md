@@ -22,8 +22,8 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
 - Fallback: `proxy v2rayn` runs v2rayN's old xray core + last config from
   `$HOME/.local/share/proxy-fallback` (unit `proxy-fallback`, conflicts with `bushuray`;
   config.json holds server credentials, not tracked). `proxy-watch` (only while
-  NetworkManager is connected) restarts Bushuray after 3 failed checks, switches to v2rayN after
-  3 more and notifies, then retries Bushuray every 10 min. A manual `proxy v2rayn` is never undone.
+  NetworkManager is connected) restarts Bushuray after 3 failed checks and notifies after 3 more.
+  It never switches to v2rayN (user choice, 2026-11-30); only a manual `proxy v2rayn` does, and it is never undone.
   `proxy retry` does one try by hand; `proxy bushuray` forces it; `proxy` checks 10808.
 - Claude/Anthropic traffic always uses it. Other tools: try direct first, use it when a direct
   download hangs or fails: `curl -x http://127.0.0.1:10808 --max-time 120 ...`,
