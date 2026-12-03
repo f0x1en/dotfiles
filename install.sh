@@ -362,7 +362,7 @@ enable_ssh_agent() {
 }
 
 install_killswitch() {
-    # Rejects direct Anthropic traffic for this user, so Claude Code only works
+    # Rejects direct Anthropic traffic for all users, so Claude only works
     # through the local proxy (127.0.0.1:10808). Remove: sudo systemctl disable --now claude-killswitch
     src="$HOME/packages"
     [ -f "$src/claude-killswitch.nft" ] || return 0

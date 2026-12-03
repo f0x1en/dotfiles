@@ -1,5 +1,5 @@
 [Unit]
-Description=Block direct Anthropic traffic for the main user (proxy only)
+Description=Block direct Anthropic traffic for all users (proxy only)
 After=network-pre.target
 Before=network.target
 
