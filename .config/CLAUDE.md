@@ -18,7 +18,8 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   the v2rayN GUI (back 2026-12-03, replaced Bushuray; user wants a GUI, no CLI proxy tools):
   `/usr/bin/v2rayn`, apt-installed `.deb` from GitHub release 7.25.6, not in an apt repo.
   Data, servers and subscriptions in `$HOME/.local/share/v2rayN` (guiConfigs/guiNDB.db, holds credentials, not tracked).
-  Sway starts it on workspace 9; `mod+Shift+v` and the bar's proxy button focus it. No watcher or fallback.
+  Sway starts it on workspace 9; `mod+Shift+v` and the bar's proxy button run
+  `sway/scripts/v2rayn-show` (focus; if hidden in tray, D-Bus `Activate` on its tray icon; never a 2nd copy). No watcher or fallback.
   "Allow LAN" stays on (user choice). Never kill it from a Claude session without a detached rollback:
   Claude's own traffic uses it. Old Bushuray data: `$HOME/.local/share/bushuray-backup-2026-12-03.tar.gz`.
 - Claude/Anthropic traffic always uses it. Other tools: try direct first, use it when a direct

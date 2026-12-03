@@ -86,7 +86,7 @@ bindsym --to-code $mod+Shift+n exec ~/.config/sway/scripts/tui-toggle wlctl wlct
 # Bluetooth
 bindsym --to-code $mod+Shift+b exec ~/.config/sway/scripts/tui-toggle bluetui bluetui
 # Proxy: focus v2rayN, start it if not running
-bindsym --to-code $mod+Shift+v exec sh -c 'swaymsg "[class=v2rayN] focus" || /usr/bin/v2rayn'
+bindsym --to-code $mod+Shift+v exec ~/.config/sway/scripts/v2rayn-show
 # Audio: mod+Shift+a mixer; ctrl+r inside it resets audio (~/.local/bin/audio-reset)
 bindsym --to-code $mod+Shift+a exec ~/.config/sway/scripts/tui-toggle wiremix -o 'map ctrl+r launch --type=background /home/user/.local/bin/audio-reset' wiremix --tab playback
 # Music (mpd): mod+Shift+m shows or hides rmpc (q in rmpc pauses music and closes it); mod+F7/F8/F9 prev, play/pause, next; mod+F10 smart shuffle (~/.local/bin/music)

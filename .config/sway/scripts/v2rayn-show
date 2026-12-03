@@ -1,0 +1,15 @@
+#!/bin/sh
+# Show v2rayN, never start a second copy.
+# Window open: focus it. Hidden in the tray: activate its tray icon, then focus.
+# Not running: start it.
+swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0
+pid=$(pgrep -x -f /opt/v2rayN/v2rayN | head -n 1)
+if [ -z "$pid" ]; then
+    exec /usr/bin/v2rayn
+fi
+busctl --user call "org.kde.StatusNotifierItem-$pid-1" /StatusNotifierItem \
+    org.kde.StatusNotifierItem Activate ii 0 0
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0
+    sleep 0.2
+done

@@ -56,7 +56,7 @@
         "return-type": "json",
         "interval": 30,
         "signal": 8,
-        "on-click": "sh -c 'swaymsg \"[class=v2rayN] focus\" || /usr/bin/v2rayn'"
+        "on-click": "~/.config/sway/scripts/v2rayn-show"
     },
     "tray": {
         "icon-size": 16,
