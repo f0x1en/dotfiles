@@ -50,7 +50,7 @@ cat <<'HELP' | less -R
   Super + Ctrl + Print   Screenshot region to file
   Super + Shift + Print  Screenshot screen to file
   Super + Shift + p      Power menu
-  Super + p              Display mode (external, both, internal)
+  Super + Shift + o      Display mode (external, both, internal)
   Super + Shift + c      Reload Sway
   Super + Shift + e      Exit Sway
 
