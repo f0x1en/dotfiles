@@ -3,8 +3,21 @@ profile laptop {
     output eDP-1 enable
 }
 
-# External monitor connected
+# External monitor connected (default). $mod+p cycles the next 3 profiles
+# with sway/scripts/display-mode.
 profile external {
     output HDMI-A-1 enable mode 1920x1080@60Hz
     output eDP-1 disable
+}
+
+# External + internal: external on the left, laptop on the right
+profile both {
+    output HDMI-A-1 enable mode 1920x1080@60Hz position 0,0
+    output eDP-1 enable position 1920,0
+}
+
+# Internal only, external plugged in
+profile internal {
+    output HDMI-A-1 disable
+    output eDP-1 enable
 }

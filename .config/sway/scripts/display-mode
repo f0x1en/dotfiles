@@ -1,0 +1,13 @@
+#!/bin/sh
+# Cycle kanshi profiles while the external monitor is plugged in:
+# external -> both -> internal -> external.
+
+current=$(kanshictl status | sed -n 's/^Current profile: //p')
+case "$current" in
+    external) next=both ;;
+    both) next=internal ;;
+    internal) next=external ;;
+    *) notify-send -t 2000 Display 'No external monitor'; exit 0 ;;
+esac
+
+kanshictl switch "$next" && notify-send -t 2000 Display "$next"
