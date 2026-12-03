@@ -55,6 +55,9 @@ exec sh -c '~/.config/sway/scripts/session restore; while sleep 120; do ~/.confi
 # Idle: no idle lock or screen-off (they interrupted long-running work); still lock before suspend.
 # To bring them back, add to the swayidle line: timeout 600 'swaylock -f' timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"'
 exec swayidle -w before-sleep 'swaylock -f'
+# Proxy: v2rayN GUI (apt .deb from GitHub), serves 127.0.0.1:10808
+assign [class="v2rayN"] workspace number 9
+exec /usr/bin/v2rayn
 
 ### Key bindings
 
@@ -82,8 +85,8 @@ bindsym --to-code $mod+Shift+e exec swaymsg exit
 bindsym --to-code $mod+Shift+n exec ~/.config/sway/scripts/tui-toggle wlctl wlctl
 # Bluetooth
 bindsym --to-code $mod+Shift+b exec ~/.config/sway/scripts/tui-toggle bluetui bluetui
-# Proxy (Bushuray)
-bindsym --to-code $mod+Shift+v exec ~/.config/sway/scripts/tui-toggle bushuray bushuray
+# Proxy: focus v2rayN, start it if not running
+bindsym --to-code $mod+Shift+v exec sh -c 'swaymsg "[class=v2rayN] focus" || /usr/bin/v2rayn'
 # Audio: mod+Shift+a mixer; ctrl+r inside it resets audio (~/.local/bin/audio-reset)
 bindsym --to-code $mod+Shift+a exec ~/.config/sway/scripts/tui-toggle wiremix -o 'map ctrl+r launch --type=background /home/user/.local/bin/audio-reset' wiremix --tab playback
 # Music (mpd): mod+Shift+m shows or hides rmpc (q in rmpc pauses music and closes it); mod+F7/F8/F9 prev, play/pause, next; mod+F10 smart shuffle (~/.local/bin/music)
@@ -197,7 +200,6 @@ floating_modifier $mod
 for_window [title="^wlctl$"] floating enable, resize set width 900px height 600px
 for_window [title="^bluetui$"] floating enable, resize set width 900px height 600px
 for_window [title="^wiremix$"] floating enable, resize set width 900px height 600px
-for_window [title="^bushuray$"] floating enable, resize set width 900px height 600px
 for_window [title="^music$"] move scratchpad, scratchpad show, resize set width 90 ppt height 85 ppt, move position center
 for_window [title="^sway-help$"] floating enable, resize set width 760px height 620px, move position center
 

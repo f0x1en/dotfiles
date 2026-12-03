@@ -56,8 +56,7 @@
         "return-type": "json",
         "interval": 30,
         "signal": 8,
-        "on-click": "~/.config/sway/scripts/tui-toggle bushuray bushuray",
-        "on-click-right": "~/.local/bin/proxy retry >/dev/null 2>&1; pkill -RTMIN+8 waybar"
+        "on-click": "sh -c 'swaymsg \"[class=v2rayN] focus\" || /usr/bin/v2rayn'"
     },
     "tray": {
         "icon-size": 16,

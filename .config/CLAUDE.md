@@ -15,16 +15,12 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
 
 ## Network proxy
 - Mixed (HTTP + SOCKS) proxy at `127.0.0.1:10808`; every client uses it (10809 is HTTP-only, unused). Served by
-  Bushuray (xray TUI client, replaced v2rayN 2026-11-25): user service `bushuray`
-  (`$HOME/.local/opt/bushuray`, GitHub release v0.2.3, not apt), TUI `bushuray`,
-  config `$HOME/.config/bushuray/config.json`, data `$HOME/.local/share/bushuray`.
-  Never stop it from a Claude session without a detached rollback: Claude's own traffic uses it.
-- Fallback: `proxy v2rayn` runs v2rayN's old xray core + last config from
-  `$HOME/.local/share/proxy-fallback` (unit `proxy-fallback`, conflicts with `bushuray`;
-  config.json holds server credentials, not tracked). `proxy-watch` (only while
-  NetworkManager is connected) restarts Bushuray after 3 failed checks and notifies after 3 more.
-  It never switches to v2rayN (user choice, 2026-11-30); only a manual `proxy v2rayn` does, and it is never undone.
-  `proxy retry` does one try by hand; `proxy bushuray` forces it; `proxy` checks 10808.
+  the v2rayN GUI (back 2026-12-03, replaced Bushuray; user wants a GUI, no CLI proxy tools):
+  `/usr/bin/v2rayn`, apt-installed `.deb` from GitHub release 7.25.6, not in an apt repo.
+  Data, servers and subscriptions in `$HOME/.local/share/v2rayN` (guiConfigs/guiNDB.db, holds credentials, not tracked).
+  Sway starts it on workspace 9; `mod+Shift+v` and the bar's proxy button focus it. No watcher or fallback.
+  "Allow LAN" stays on (user choice). Never kill it from a Claude session without a detached rollback:
+  Claude's own traffic uses it. Old Bushuray data: `$HOME/.local/share/bushuray-backup-2026-12-03.tar.gz`.
 - Claude/Anthropic traffic always uses it. Other tools: try direct first, use it when a direct
   download hangs or fails: `curl -x http://127.0.0.1:10808 --max-time 120 ...`,
   or `http_proxy=... https_proxy=...` for other tools. Always set a timeout.

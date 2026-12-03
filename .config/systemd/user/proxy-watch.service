@@ -1,9 +1,0 @@
-[Unit]
-Description=Restart Bushuray when it stops working, notify if still down (proxy watch)
-
-[Service]
-ExecStart=%h/.local/bin/proxy watch
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
