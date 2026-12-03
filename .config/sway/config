@@ -68,6 +68,7 @@ bindsym --to-code $mod+x exec ~/.config/sway/scripts/run-command
 # Power menu
 bindsym --to-code $mod+Shift+p exec ~/.config/sway/scripts/power-menu
 bindsym --to-code $mod+Shift+o exec ~/.config/sway/scripts/display-mode
+bindsym --to-code $mod+Ctrl+o exec ~/.config/sway/scripts/display-mode side
 # Help menu
 bindsym --to-code $mod+slash exec kitty --title sway-help ~/.config/sway/scripts/help-menu
 # Terminal

@@ -1,8 +1,31 @@
 #!/bin/sh
 # Cycle kanshi profiles while the external monitor is plugged in:
 # external -> both -> internal -> external.
+# `display-mode side` moves the laptop screen in the `both` profile:
+# right -> below -> left -> above, saved in the kanshi config.
 
+conf=~/.config/kanshi/config
 current=$(kanshictl status | sed -n 's/^Current profile: //p')
+
+if [ "$1" = side ]; then
+    side=$(sed -n 's/^# laptop side: //p' "$conf")
+    # Both screens are 1920x1080; positions stay non-negative.
+    case "$side" in
+        right) side=below; ext=0,0;    lap=0,1080 ;;
+        below) side=left;  ext=1920,0; lap=0,0 ;;
+        left)  side=above; ext=0,1080; lap=0,0 ;;
+        *)     side=right; ext=0,0;    lap=1920,0 ;;
+    esac
+    sed -i -e "s/^# laptop side: .*/# laptop side: $side/" \
+        -e "s/\(output HDMI-A-1 enable mode 1920x1080@60Hz position \).*/\1$ext/" \
+        -e "s/\(output eDP-1 enable position \).*/\1$lap/" "$conf"
+    # reload re-picks the first matching profile, so switch back to the current one.
+    kanshictl reload
+    [ -n "$current" ] && kanshictl switch "$current"
+    notify-send -t 2000 Display "laptop $side"
+    exit 0
+fi
+
 case "$current" in
     external) next=both ;;
     both) next=internal ;;

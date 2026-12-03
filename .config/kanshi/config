@@ -10,7 +10,8 @@ profile external {
     output eDP-1 disable
 }
 
-# External + internal: external on the left, laptop on the right
+# External + internal. $mod+Ctrl+o rewrites the side below.
+# laptop side: right
 profile both {
     output HDMI-A-1 enable mode 1920x1080@60Hz position 0,0
     output eDP-1 enable position 1920,0
