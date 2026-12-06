@@ -1,36 +1,52 @@
 #!/bin/sh
-# Cycle kanshi profiles while the external monitor is plugged in:
-# external -> both -> internal -> external.
-# `display-mode side` moves the laptop screen in the `both` profile:
-# right -> below -> left -> above, saved in the kanshi config.
+# Display menu, like Windows Win+P. Picks a kanshi profile while the external
+# monitor is plugged in. "Extend" uses the `both` profile and saves the laptop
+# side in the kanshi config, so the next plug-in uses it too.
 
 conf=~/.config/kanshi/config
 current=$(kanshictl status | sed -n 's/^Current profile: //p')
 
-if [ "$1" = side ]; then
-    side=$(sed -n 's/^# laptop side: //p' "$conf")
-    # Both screens are 1920x1080; positions stay non-negative.
-    case "$side" in
-        right) side=below; ext=0,0;    lap=0,1080 ;;
-        below) side=left;  ext=1920,0; lap=0,0 ;;
-        left)  side=above; ext=0,1080; lap=0,0 ;;
-        *)     side=right; ext=0,0;    lap=1920,0 ;;
-    esac
-    sed -i -e "s/^# laptop side: .*/# laptop side: $side/" \
-        -e "s/\(output HDMI-A-1 enable mode 1920x1080@60Hz position \).*/\1$ext/" \
-        -e "s/\(output eDP-1 enable position \).*/\1$lap/" "$conf"
-    # reload re-picks the first matching profile, so switch back to the current one.
-    kanshictl reload
-    [ -n "$current" ] && kanshictl switch "$current"
-    notify-send -t 2000 Display "laptop $side"
-    exit 0
-fi
-
 case "$current" in
-    external) next=both ;;
-    both) next=internal ;;
-    internal) next=external ;;
+    both|external|internal) ;;
     *) notify-send -t 2000 Display 'No external monitor'; exit 0 ;;
 esac
 
-kanshictl switch "$next" && notify-send -t 2000 Display "$next"
+side=$(sed -n 's/^# laptop side: //p' "$conf")
+case "$current" in
+    both) selected="Extend, laptop $side" ;;
+    external) selected='External only' ;;
+    internal) selected='Laptop only' ;;
+esac
+
+choice=$(printf '%s\n' \
+    'Extend, laptop left' \
+    'Extend, laptop right' \
+    'Extend, laptop above' \
+    'Extend, laptop below' \
+    'External only' \
+    'Laptop only' |
+    fuzzel --dmenu --prompt='Display: ' --select="$selected")
+
+case "$choice" in
+    'External only') kanshictl switch external ;;
+    'Laptop only') kanshictl switch internal ;;
+    'Extend, laptop '*)
+        side=${choice#Extend, laptop }
+        # Both screens are 1920x1080; positions stay non-negative.
+        case "$side" in
+            left)  ext=1920,0; lap=0,0 ;;
+            right) ext=0,0;    lap=1920,0 ;;
+            above) ext=0,1080; lap=0,0 ;;
+            below) ext=0,0;    lap=0,1080 ;;
+        esac
+        sed -i -e "s/^# laptop side: .*/# laptop side: $side/" \
+            -e "s/\(output HDMI-A-1 enable mode 1920x1080@60Hz position \).*/\1$ext/" \
+            -e "s/\(output eDP-1 enable position \).*/\1$lap/" "$conf"
+        kanshictl reload
+        # reload picks the first matching profile; switch makes sure it is `both`.
+        kanshictl switch both
+        ;;
+    *) exit 0 ;;
+esac
+
+notify-send -t 2000 Display "$choice"

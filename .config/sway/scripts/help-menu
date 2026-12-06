@@ -50,8 +50,7 @@ cat <<'HELP' | less -R
   Super + Ctrl + Print   Screenshot region to file
   Super + Shift + Print  Screenshot screen to file
   Super + Shift + p      Power menu
-  Super + Shift + o      Display mode (external, both, internal)
-  Super + Ctrl + o       Laptop screen side in both mode
+  Super + Shift + o      Display menu (extend, external, laptop)
   Super + Shift + c      Reload Sway
   Super + Shift + e      Exit Sway
 
