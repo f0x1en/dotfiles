@@ -51,13 +51,6 @@
         "on-click": "~/.config/sway/scripts/tui-toggle bluetui bluetui",
         "on-click-right": "sh -c 'bluetoothctl show | grep -q \"Powered: yes\" && bluetoothctl power off || bluetoothctl power on'"
     },
-    "custom/proxy": {
-        "exec": "~/.config/waybar/scripts/proxy-status",
-        "return-type": "json",
-        "interval": 30,
-        "signal": 8,
-        "on-click": "~/.config/sway/scripts/v2rayn-show"
-    },
     "tray": {
         "icon-size": 16,
         "spacing": 8
@@ -138,7 +131,6 @@
     "group/net": {
         "orientation": "horizontal",
         "modules": [
-            "custom/proxy",
             "bluetooth",
             "network"
         ]
