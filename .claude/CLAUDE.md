@@ -15,6 +15,10 @@
 - When you must ask, ask one question at a time and give a recommended default.
 - Ask only when blocked. Otherwise pick the sensible default and state it.
 
+## Handoff
+- Work can pause at any time. `/park` saves a note, `/where-am-i` reads it back.
+- If a SessionStart note says a handoff exists, mention it in one line and suggest `/where-am-i`. Do not read it unless asked.
+
 ## Code changes
 - Smallest change that fully solves the task. Reuse what exists. No unrequested abstractions, options or dependencies.
 - Before editing a shared function: grep its callers. Fix the root cause once.

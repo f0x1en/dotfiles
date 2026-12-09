@@ -148,6 +148,16 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/session-start.sh"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -157,7 +167,8 @@
   "enabledPlugins": {
     "cc-plugin-agents-md@builtin": true,
     "cc-plugin-diff@builtin": true,
-    "rust-analyzer-lsp@claude-plugins-official": true
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "context7@claude-plugins-official": true
   },
   "outputStyle": "Concise",
   "modelSettings": {
