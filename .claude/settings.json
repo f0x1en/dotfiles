@@ -156,7 +156,8 @@
   },
   "enabledPlugins": {
     "cc-plugin-agents-md@builtin": true,
-    "cc-plugin-diff@builtin": true
+    "cc-plugin-diff@builtin": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "outputStyle": "Concise",
   "modelSettings": {
