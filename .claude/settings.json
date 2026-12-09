@@ -165,21 +165,22 @@
     "command": "~/.claude/statusline.sh"
   },
   "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": false,
+    "context7@claude-plugins-official": true,
     "cc-plugin-agents-md@builtin": true,
     "cc-plugin-diff@builtin": true,
-    "rust-analyzer-lsp@claude-plugins-official": true,
-    "context7@claude-plugins-official": true
+    "superpowers@anthropic-plugin-directory": false,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "skill-creator@anthropic-plugin-directory": true,
+    "code-simplifier@anthropic-plugin-directory": true,
+    "playwright@anthropic-plugin-directory": false,
+    "claude-md-management@anthropic-plugin-directory": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "outputStyle": "Concise",
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    }
-  },
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
   "editorMode": "vim",
-  "switchModelsOnFlag": true,
   "autoMode": {
     "soft_deny": [
       "$defaults",
@@ -193,5 +194,11 @@
       "**Secrets**: paths in permissions.deny (~/.ssh, ~/.gnupg, ~/.omniroute, ~/.hermes, ~/.zshrc.local, credential and token files). Never read, print, commit or send them.",
       "**Network**: Claude/Anthropic traffic always goes through the local proxy 127.0.0.1:10808. Other tool traffic tries direct first, then the proxy. Public paste or gist services are outside the trust boundary."
     ]
-  }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "switchModelsOnFlag": true
 }
