@@ -20,7 +20,8 @@ return {
   priority = 1000,
   lazy = false,
   opts = {
-    image = {},
+    -- inline images under the link, always shown, capped in size (rows/cols)
+    image = { doc = { inline = true, max_width = 60, max_height = 20 } },
     -- Obsidian-style sidebar file tree
     explorer = { replace_netrw = true },
     picker = {
@@ -54,6 +55,9 @@ return {
     },
   },
   init = function()
+    -- snacks asks the terminal its name; opening a .md at startup times the
+    -- query out, so kitty goes undetected and images fall back to a hover float
+    if vim.env.KITTY_WINDOW_ID then vim.env.SNACKS_KITTY = "1" end
     -- :q / ZZ / ZQ in the document: close the tree too, so nvim exits
     vim.api.nvim_create_autocmd("QuitPre", {
       callback = function()
