@@ -201,6 +201,8 @@ for_window [title="^bluetui$"] floating enable, resize set width 900px height 60
 for_window [title="^wiremix$"] floating enable, resize set width 900px height 600px
 for_window [title="^music$"] move scratchpad, scratchpad show, resize set width 90 ppt height 85 ppt, move position center
 for_window [title="^sway-help$"] floating enable, resize set width 760px height 620px, move position center
+# MT5 (Wine) opens its main window maximized = floating; tile it, its dialogs stay floating
+for_window [class="^terminal64\.exe$" title="^([0-9]+ - |MetaTrader 5)"] floating disable
 
 ### XWayland
 xwayland enable
