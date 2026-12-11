@@ -1,4 +1,4 @@
--- tree } / {: jump to the next / previous item at the same level,
+-- tree J / K: jump to the next / previous item at the same level,
 -- skipping the contents of open subfolders
 local function sibling(step)
   return function(picker)
@@ -41,8 +41,8 @@ return {
             list = { keys = {
               ["<c-v>"] = function() end,
               ["<c-s>"] = function() end,
-              ["}"] = "sibling_next",
-              ["{"] = "sibling_prev",
+              ["J"] = "sibling_next",
+              ["K"] = "sibling_prev",
               ["l"] = "open_dir",
             } },
             input = { keys = {
