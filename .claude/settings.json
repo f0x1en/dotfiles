@@ -63,7 +63,9 @@
       "Bash(which *)",
       "Bash(zsh -n *)",
       "Edit(~/.claude/handoffs/**)",
-      "Write(~/.claude/handoffs/**)"
+      "Write(~/.claude/handoffs/**)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
     ],
     "deny": [
       "Bash(*.credentials.json*)",
@@ -124,6 +126,10 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/turn-timer.sh start"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/caveman-reminder.sh"
           }
         ]
       }
@@ -178,9 +184,15 @@
     "rust-analyzer-lsp@claude-plugins-official": true
   },
   "outputStyle": "Concise",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
   "editorMode": "vim",
+  "switchModelsOnFlag": true,
   "autoMode": {
     "soft_deny": [
       "$defaults",
@@ -195,10 +207,7 @@
       "**Network**: Claude/Anthropic traffic always goes through the local proxy 127.0.0.1:10808. Other tool traffic tries direct first, then the proxy. Public paste or gist services are outside the trust boundary."
     ]
   },
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    }
-  },
-  "switchModelsOnFlag": true
+  "vimInsertModeRemaps": {
+    "jk": "<Esc>"
+  }
 }
