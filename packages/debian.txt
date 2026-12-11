@@ -73,6 +73,7 @@ wl-clipboard
 cliphist
 grim
 slurp
+wlrctl
 brightnessctl
 
 # Audio

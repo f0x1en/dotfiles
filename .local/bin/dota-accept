@@ -11,7 +11,9 @@ While armed:
 - While Dota is visible, grab its whole window 4 times a second (grim) and look
   for the ACCEPT button: normalized correlation against a cut-out of the real
   one, tried at the window's scale (fullscreen, tiled or floating, any size).
-- On a hit: click it with sway's seat cursor, check the button is gone (clicks
+- On a hit: make Dota fullscreen (tiled, it keeps a 1920x1080 click map that
+  does not match its picture), click with a virtual mouse (wlrctl; Dota locks
+  the pointer and ignores sway cursor warps), check the button is gone (clicks
   again, up to 5 times, if not), notify, save the frame to ~/.local/state/dota-accept/.
 - Stays armed after accepting: if someone declines you are back in queue and the
   next popup is accepted too, also after a match that fails to load. Disarms
@@ -121,37 +123,45 @@ def tick():
         sh("swaymsg", f"[con_id={win['id']}] focus")
         time.sleep(0.5)
         win = dota_window(json.loads(sh("swaymsg", "-t", "get_tree"))) or win
-    # Dota's picture on screen: container rect plus the window's offset in it.
-    # Dota fits its 1920x1080 UI by height or by width.
-    r, wr = win["rect"], win["window_rect"]
-    x0, y0, w, h = r["x"] + wr["x"], r["y"] + wr["y"], wr["width"], wr["height"]
-    scales = [b * k for b in (h / 1080, w / 1920) for k in (0.95, 0.975, 1.0, 1.025, 1.05)]
-
     def grab():
+        # Dota's picture on screen: container rect plus the window's offset in it.
+        # Dota fits its 1920x1080 UI by height or by width.
+        r, wr = win["rect"], win["window_rect"]
+        x0, y0, w, h = r["x"] + wr["x"], r["y"] + wr["y"], wr["width"], wr["height"]
+        scales = [b * k for b in (h / 1080, w / 1920) for k in (0.95, 0.975, 1.0, 1.025, 1.05)]
         png = subprocess.run(["grim", "-g", f"{x0},{y0} {w}x{h}", "-"], capture_output=True).stdout
         if not png:
-            return None, None
+            return None, None, x0, y0
         img = Image.open(io.BytesIO(png))
-        return img, find_button(img, scales)
+        return img, find_button(img, scales), x0, y0
 
-    img, hit = grab()
+    img, hit, x0, y0 = grab()
     if not hit:
         return False
+    if not win.get("fullscreen_mode"):
+        sh("swaymsg", f"[con_id={win['id']}] focus, fullscreen enable")
+        time.sleep(1.5)  # let Dota resize and redraw
+        win = dota_window(json.loads(sh("swaymsg", "-t", "get_tree"))) or win
+        img, hit, x0, y0 = grab()
+        if not hit:
+            return False
     os.makedirs(STATE, exist_ok=True)
     img.save(os.path.join(STATE, "last-click.png"))
     # Click, then confirm the button is gone; a click during the popup's
     # fade-in can be dropped, so retry while ACCEPT is still on screen.
     for attempt in range(1, 6):
         cx, cy = x0 + hit[0], y0 + hit[1]
-        sh("swaymsg", f"seat seat0 cursor set {cx} {cy}")
+        # Dota follows relative motion only (a sway cursor warp in between
+        # breaks it): push its cursor into the window's top-left corner,
+        # then move onto the button.
+        sh("wlrctl", "pointer", "move", "-5000", "-5000")
+        sh("wlrctl", "pointer", "move", str(hit[0]), str(hit[1]))
         time.sleep(0.1)  # let the game see the hover first
-        sh("swaymsg", "seat seat0 cursor press button1")
-        time.sleep(0.05)
-        sh("swaymsg", "seat seat0 cursor release button1")
+        sh("wlrctl", "pointer", "click", "left")
         with open(os.path.join(STATE, "log"), "a") as f:
             f.write(f"{time.strftime('%F %T')} click {attempt} at {cx},{cy}\n")
         time.sleep(0.7)
-        _, again = grab()
+        _, again, x0, y0 = grab()
         if not again:
             return True
         hit = again
