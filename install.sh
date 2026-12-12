@@ -1,6 +1,19 @@
 #!/bin/sh
 set -eu
 
+# Usage: install.sh [--cli] [--dry-run]
+#   --cli      shell and terminal tools only (servers, VMs without graphics)
+#   --dry-run  print the packages for this distro, install nothing
+PROFILE=desktop
+DRY_RUN=0
+for arg in "$@"; do
+    case "$arg" in
+        --cli) PROFILE=cli ;;
+        --dry-run) DRY_RUN=1 ;;
+        *) printf 'error: unknown option: %s\n' "$arg" >&2; exit 1 ;;
+    esac
+done
+
 REPO_URL="${DOTFILES_REPO_URL:-https://github.com/f0x1en/dotfiles.git}"
 CFG="${DOTFILES_GIT_DIR:-$HOME/.cfg}"
 WORK_TREE="${DOTFILES_WORK_TREE:-$HOME}"
@@ -48,28 +61,64 @@ fi
 
 . /etc/os-release
 
-if [ "${ID:-}" != debian ]; then
-    die "This installer supports Debian only."
-fi
+# Distro family picks the package manager and the name column in packages.txt.
+case " ${ID:-} ${ID_LIKE:-} " in
+    *" debian "*|*" ubuntu "*) FAMILY=debian ;;
+    *" arch "*) FAMILY=arch ;;
+    *" fedora "*|*" rhel "*) FAMILY=fedora ;;
+    *" gentoo "*) FAMILY=gentoo ;;
+    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, Gentoo and their derivatives." ;;
+esac
 
-if ! command -v git >/dev/null 2>&1; then
-    die "Install git first: sudo apt-get install git"
-fi
-
-if ! command -v apt-get >/dev/null 2>&1; then
-    die "apt-get is required."
-fi
+case "$FAMILY" in
+    debian) git_hint="sudo apt-get install git" ;;
+    arch) git_hint="sudo pacman -S git" ;;
+    fedora) git_hint="sudo dnf install git" ;;
+    gentoo) git_hint="sudo emerge dev-vcs/git" ;;
+esac
+command -v git >/dev/null 2>&1 || die "Install git first: $git_hint"
 
 if [ "$(id -u)" -eq 0 ]; then
     as_root() { "$@"; }
-    apt_run() { DEBIAN_FRONTEND=noninteractive apt-get $APT_OPTS "$@"; }
 else
     if ! command -v sudo >/dev/null 2>&1; then
         die "Install sudo or run this script as root."
     fi
-    as_root() { sudo "$@"; }
-    apt_run() { sudo env DEBIAN_FRONTEND=noninteractive apt-get $APT_OPTS "$@"; }
+    # Pass the proxy on: sudo drops these variables. Empty means no proxy.
+    as_root() {
+        sudo env http_proxy="${http_proxy:-}" https_proxy="${https_proxy:-}" \
+            HTTP_PROXY="${HTTP_PROXY:-}" HTTPS_PROXY="${HTTPS_PROXY:-}" \
+            no_proxy="${no_proxy:-}" NO_PROXY="${NO_PROXY:-}" "$@"
+    }
 fi
+
+case "$FAMILY" in
+    debian)
+        pkg_refresh() { as_root env DEBIAN_FRONTEND=noninteractive apt-get $APT_OPTS update; }
+        pkg_known() { apt-cache show "$1" >/dev/null 2>&1; }
+        pkg_install() { as_root env DEBIAN_FRONTEND=noninteractive apt-get $APT_OPTS install -y --no-install-recommends "$@"; }
+        ;;
+    arch)
+        pkg_refresh() { as_root pacman -Sy --noconfirm; }
+        pkg_known() { pacman -Si "$1" >/dev/null 2>&1; }
+        # -u too: installing after -Sy without upgrading leaves a partial upgrade.
+        pkg_install() { as_root pacman -Su --needed --noconfirm "$@"; }
+        ;;
+    fedora)
+        pkg_refresh() { as_root dnf -q makecache; }
+        pkg_known() { dnf -q repoquery --available "$1" 2>/dev/null | grep -q .; }
+        pkg_install() { as_root dnf install -y "$@"; }
+        ;;
+    gentoo)
+        repo=$(portageq get_repo_path / gentoo 2>/dev/null || printf /var/db/repos/gentoo)
+        pkg_refresh() { [ -d "$repo/sys-apps" ] || as_root emerge --sync; }
+        pkg_known() { [ -d "$repo/$1" ]; }
+        pkg_install() {
+            say "Gentoo builds from source: the desktop set takes hours."
+            as_root emerge --noreplace --ask=n "$@"
+        }
+        ;;
+esac
 
 if [ ! -d "$CFG" ]; then
     say "Cloning dotfiles into $CFG..."
@@ -83,40 +132,53 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-git --git-dir="$CFG" show HEAD:packages/debian.txt >"$tmp/packages.txt" ||
-    die "packages/debian.txt is missing from the repository."
+git --git-dir="$CFG" show HEAD:packages/packages.txt >"$tmp/packages.txt" ||
+    die "packages/packages.txt is missing from the repository."
 git --git-dir="$CFG" ls-tree -r --name-only HEAD >"$tmp/tracked.txt"
 
+# Print this distro's package names, one per line (see the header of packages.txt).
+resolve_packages() {
+    section=cli
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            ''|\#*) continue ;;
+            '[cli]') section=cli; continue ;;
+            '[desktop]') section=desktop; continue ;;
+        esac
+        [ "$section" = desktop ] && [ "$PROFILE" = cli ] && continue
+        set -- $line
+        name=$1
+        shift
+        for field in "$@"; do
+            case "$field" in "$FAMILY="*) name=${field#*=} ;; esac
+        done
+        [ "$name" = - ] && continue
+        printf '%s\n' "$name" | tr , '\n'
+    done
+}
+resolve_packages <"$tmp/packages.txt" >"$tmp/wanted.txt"
+[ -s "$tmp/wanted.txt" ] || die "The package manifest is empty."
+
+say "Installing $FAMILY packages ($PROFILE profile)..."
+pkg_refresh || warn "Could not refresh the package index."
+
+# Skip names this distro does not know: one unknown name aborts the whole install.
 set --
-while IFS= read -r package || [ -n "$package" ]; do
-    case "$package" in
-        ''|\#*) continue ;;
-    esac
-    package=$(printf '%s' "$package" | tr -d '[:space:]')
-    [ -n "$package" ] || continue
-    set -- "$@" "$package"
-done <"$tmp/packages.txt"
-
-if [ "$#" -eq 0 ]; then
-    die "The package manifest is empty."
-fi
-
-say "Installing Debian packages..."
-apt_run update
-
-# One unknown package aborts the whole install (e.g. yazi, scrcpy on Debian 13).
-available=$(mktemp "$tmp/avail.XXXXXX")
-for package in "$@"; do
-    if apt-cache show "$package" >/dev/null 2>&1; then
-        printf '%s\n' "$package" >>"$available"
+while IFS= read -r package; do
+    if pkg_known "$package"; then
+        set -- "$@" "$package"
     else
         warn "package not available, skipping: $package"
     fi
-done
-set --
-while IFS= read -r package; do set -- "$@" "$package"; done <"$available"
+done <"$tmp/wanted.txt"
 
-apt_run install -y --no-install-recommends "$@"
+if [ "$DRY_RUN" -eq 1 ]; then
+    printf '%s\n' "$@"
+    [ -n "$warnings" ] && printf '\nSkipped:%s\n' "$warnings" >&2
+    exit 0
+fi
+
+pkg_install "$@" || die "Package installation failed."
 
 backup="$HOME/.dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 backed_up=0
@@ -171,8 +233,8 @@ install_shell() {
     login_shell=$(getent passwd "$(id -un)" | cut -d: -f7)
     if [ "$login_shell" != "$zsh_path" ]; then
         say "Setting zsh as the login shell..."
-        as_root chsh -s "$zsh_path" "$(id -un)" ||
-            warn "Could not change the login shell. Run: chsh -s $zsh_path"
+        as_root usermod -s "$zsh_path" "$(id -un)" ||
+            warn "Could not change the login shell. Run: sudo usermod -s $zsh_path $(id -un)"
     fi
 }
 
@@ -348,7 +410,11 @@ install_local_overrides() {
     fi
 }
 
+# User services need systemd (not on OpenRC/runit, or in containers).
+has_systemd() { [ -d /run/systemd/system ]; }
+
 enable_music() {
+    has_systemd || { warn "No systemd: start mpd yourself (mpd ~/.config/mpd/mpd.conf)."; return 0; }
     # mpd runs per user (~/.config/mpd/mpd.conf), so turn off the system-wide units.
     as_root systemctl disable --now mpd.service mpd.socket >/dev/null 2>&1 || true
     systemctl --user enable mpd.service mpDris2.service music-watch.service >/dev/null 2>&1 ||
@@ -357,6 +423,7 @@ enable_music() {
 
 enable_ssh_agent() {
     # Sway runs ssh-add against $XDG_RUNTIME_DIR/openssh_agent at login.
+    has_systemd || { warn "No systemd: ssh-agent.socket not enabled."; return 0; }
     systemctl --user enable ssh-agent.socket >/dev/null 2>&1 ||
         warn "Could not enable ssh-agent.socket. Run after login: systemctl --user enable --now ssh-agent.socket"
 }
@@ -366,7 +433,7 @@ install_killswitch() {
     # through the local proxy (127.0.0.1:10808). Remove: sudo systemctl disable --now claude-killswitch
     src="$HOME/packages"
     [ -f "$src/claude-killswitch.nft" ] || return 0
-    command -v systemctl >/dev/null 2>&1 || return 0
+    has_systemd || return 0
     if [ ! -x /usr/sbin/nft ]; then
         warn "nft not found; skipping the Claude killswitch."
         return 0
@@ -393,17 +460,19 @@ link_fd() {
 install_shell
 install_omz
 install_tpm
-install_fonts
 install_aria2_config
 install_local_overrides
 link_fd
 enable_ssh_agent
-enable_music
 install_killswitch
 install_yazi
 install_neovim_plugins
-install_tui_tools
-install_wiremix
+if [ "$PROFILE" = desktop ]; then
+    install_fonts
+    enable_music
+    install_tui_tools
+    install_wiremix
+fi
 install_rtk
 
 if command -v zsh >/dev/null 2>&1; then
@@ -418,5 +487,9 @@ if [ "$backed_up" -eq 1 ]; then
     say "Previous conflicting files were backed up to: $backup"
 fi
 
-say "Setup complete. Log out and back in, then start Sway."
+if [ "$PROFILE" = desktop ]; then
+    say "Setup complete. Log out and back in, then start Sway."
+else
+    say "Setup complete. Log out and back in for zsh."
+fi
 say "Review README.md for optional tools, secrets, and post-install checks."

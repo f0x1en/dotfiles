@@ -1,0 +1,158 @@
+# Packages for install.sh, one per line: the Debian/Ubuntu name first, then the
+# name on other distros when it differs: arch=NAME fedora=NAME gentoo=CATEGORY/NAME.
+# A comma installs several packages; "-" skips the line on that distro (not
+# needed there, or only in the AUR / RPM Fusion / GURU). Gentoo always takes a
+# full atom, because many bare names are ambiguous there.
+# [cli] is installed everywhere; [desktop] is skipped by `install.sh --cli`.
+# Unknown names are skipped with a warning, so one wrong name never stops the install.
+
+[cli]
+# Base utilities used by the installer and shell
+git                             gentoo=dev-vcs/git
+gh                              arch=github-cli gentoo=dev-util/github-cli
+git-delta                       gentoo=dev-util/git-delta
+curl                            gentoo=net-misc/curl
+ca-certificates                 gentoo=app-misc/ca-certificates
+unzip                           gentoo=app-arch/unzip
+build-essential                 arch=base-devel fedora=gcc,gcc-c++,make gentoo=-
+less                            gentoo=sys-apps/less
+ncurses-term                    arch=- gentoo=-
+iproute2                        fedora=iproute gentoo=sys-apps/iproute2
+openssh-client                  arch=openssh fedora=openssh-clients gentoo=net-misc/openssh
+nftables                        gentoo=net-firewall/nftables
+python3                         arch=python gentoo=-
+
+# Shell and terminal tools
+zsh                             gentoo=app-shells/zsh
+neovim                          gentoo=app-editors/neovim
+tmux                            gentoo=app-misc/tmux
+fzf                             gentoo=app-shells/fzf
+zoxide                          gentoo=app-shells/zoxide
+atuin                           gentoo=app-shells/atuin
+jq                              gentoo=app-misc/jq
+ripgrep                         gentoo=sys-apps/ripgrep
+fd-find                         arch=fd gentoo=sys-apps/fd
+tree-sitter-cli                 gentoo=dev-util/tree-sitter-cli
+yazi                            fedora=- gentoo=-
+7zip                            gentoo=app-arch/7zip
+btop                            gentoo=sys-process/btop
+tealdeer                        fedora=- gentoo=-
+aria2                           gentoo=net-misc/aria2
+sqlite3                         arch=sqlite fedora=sqlite gentoo=dev-db/sqlite
+
+[desktop]
+# Desktop helpers
+xdg-utils                       gentoo=x11-misc/xdg-utils
+desktop-file-utils              gentoo=dev-util/desktop-file-utils
+shared-mime-info                gentoo=x11-misc/shared-mime-info
+zenity                          gentoo=gnome-extra/zenity
+pulseaudio-utils                arch=libpulse gentoo=media-libs/libpulse
+libglib2.0-bin                  arch=glib2 fedora=glib2 gentoo=dev-libs/glib
+dconf-gsettings-backend         arch=dconf fedora=dconf gentoo=gnome-base/dconf
+
+# Sway desktop
+sway                            gentoo=gui-wm/sway
+swaybg                          gentoo=gui-apps/swaybg
+swayidle                        gentoo=gui-apps/swayidle
+swaylock                        gentoo=gui-apps/swaylock
+waybar                          gentoo=gui-apps/waybar
+kanshi                          gentoo=gui-apps/kanshi
+fuzzel                          gentoo=-
+kitty                           gentoo=x11-terms/kitty
+mako-notifier                   arch=mako fedora=mako gentoo=gui-apps/mako
+libnotify-bin                   arch=libnotify fedora=libnotify gentoo=x11-libs/libnotify
+wob                             gentoo=-
+xwayland                        arch=xorg-xwayland fedora=xorg-x11-server-Xwayland gentoo=x11-base/xwayland
+polkitd                         arch=polkit fedora=polkit gentoo=sys-auth/polkit
+lxpolkit                        arch=lxsession gentoo=lxde-base/lxsession
+udiskie                         gentoo=sys-fs/udiskie
+greetd                          gentoo=gui-libs/greetd
+tuigreet                        arch=greetd-tuigreet gentoo=gui-apps/tuigreet
+libpam-systemd                  arch=- fedora=- gentoo=-
+xdg-desktop-portal-wlr          gentoo=gui-libs/xdg-desktop-portal-wlr
+
+# Files and media
+ffmpeg                          fedora=ffmpeg-free gentoo=media-video/ffmpeg
+poppler-utils                   arch=poppler gentoo=app-text/poppler
+zathura                         gentoo=app-text/zathura
+zathura-pdf-poppler             gentoo=app-text/zathura-pdf-poppler
+mpv                             gentoo=media-video/mpv
+mpd                             gentoo=media-sound/mpd
+mpc                             gentoo=media-sound/mpc
+mpdris2                         arch=- gentoo=-
+imv                             gentoo=media-gfx/imv
+playerctl                       gentoo=media-sound/playerctl
+mousepad                        gentoo=app-editors/mousepad
+
+# Wayland utilities
+wl-clipboard                    gentoo=gui-apps/wl-clipboard
+cliphist                        gentoo=-
+grim                            gentoo=gui-apps/grim
+slurp                           gentoo=gui-apps/slurp
+wlrctl                          arch=- gentoo=-
+brightnessctl                   gentoo=-
+
+# Audio
+pipewire                        gentoo=media-video/pipewire
+pipewire-audio                  fedora=pipewire-pulseaudio gentoo=-
+wireplumber                     gentoo=media-video/wireplumber
+
+# Rust toolchain + build deps for: cargo install wiremix (and rtk)
+cargo                           arch=rust gentoo=dev-lang/rust-bin
+rust-clippy                     arch=- fedora=clippy gentoo=-
+rustfmt                         arch=- gentoo=-
+pkg-config                      arch=pkgconf fedora=pkgconf-pkg-config gentoo=dev-util/pkgconf
+clang                           gentoo=llvm-core/clang
+libpipewire-0.3-dev             arch=- fedora=pipewire-devel gentoo=-
+libclang-dev                    arch=- fedora=clang-devel gentoo=-
+libdbus-1-dev                   arch=- fedora=dbus-devel gentoo=-
+
+# Connectivity
+network-manager                 arch=networkmanager fedora=NetworkManager gentoo=net-misc/networkmanager
+bluez                           gentoo=net-wireless/bluez
+
+# Browser
+firefox-esr                     arch=firefox fedora=firefox gentoo=www-client/firefox-bin
+
+# Android / phone helpers
+scrcpy                          fedora=- gentoo=app-mobilephone/scrcpy
+adb                             arch=android-tools fedora=android-tools gentoo=dev-util/android-tools
+
+# Document toolchain used by mdpdf and pdfmd
+pandoc                          arch=pandoc-cli fedora=pandoc-cli gentoo=app-text/pandoc-bin
+texlive-xetex                   gentoo=dev-texlive/texlive-xetex
+texlive-lang-arabic             arch=texlive-langarabic fedora=texlive-arabxetex gentoo=dev-texlive/texlive-langarabic
+fonts-hosny-amiri               arch=- fedora=amiri-fonts gentoo=-
+ocrmypdf                        arch=- gentoo=-
+tesseract-ocr-fas               arch=tesseract-data-fas fedora=tesseract-langpack-fas gentoo=-
+
+# RISC-V helpers used by rv
+gcc-riscv64-linux-gnu           arch=riscv64-linux-gnu-gcc gentoo=-
+qemu-user                       arch=qemu-user gentoo=app-emulation/qemu
+
+# Theme: GTK, icons, cursor
+gnome-themes-extra              fedora=- gentoo=x11-themes/gnome-themes-standard
+papirus-icon-theme              gentoo=x11-themes/papirus-icon-theme
+adwaita-icon-theme              gentoo=x11-themes/adwaita-icon-theme
+
+# Fonts
+fontconfig                      gentoo=media-libs/fontconfig
+fonts-inter                     arch=inter-font fedora=rsms-inter-fonts gentoo=-
+fonts-jetbrains-mono            arch=ttf-jetbrains-mono fedora=jetbrains-mono-fonts gentoo=media-fonts/jetbrains-mono
+fonts-vazirmatn                 arch=- fedora=vazirmatn-fonts gentoo=-
+fonts-noto-core                 arch=noto-fonts fedora=google-noto-sans-fonts gentoo=media-fonts/noto
+fonts-noto-color-emoji          arch=noto-fonts-emoji fedora=google-noto-color-emoji-fonts gentoo=media-fonts/noto-emoji
+
+# Computer vision (ocv project): GPU/iGPU compute, video decode, camera tools
+intel-opencl-icd                arch=intel-compute-runtime fedora=intel-compute-runtime gentoo=dev-libs/intel-compute-runtime
+intel-media-va-driver-non-free  arch=intel-media-driver fedora=- gentoo=-
+vainfo                          arch=libva-utils fedora=libva-utils gentoo=media-video/libva-utils
+clinfo                          gentoo=dev-util/clinfo
+nvtop                           gentoo=sys-process/nvtop
+v4l-utils                       gentoo=-
+guvcview                        gentoo=media-video/guvcview
+tesseract-ocr                   arch=tesseract fedora=tesseract gentoo=app-text/tesseract
+tesseract-ocr-eng               arch=tesseract-data-eng fedora=tesseract-langpack-eng gentoo=-
+tesseract-ocr-ara               arch=tesseract-data-ara fedora=tesseract-langpack-ara gentoo=-
+v4l2loopback-dkms               arch=- fedora=- gentoo=media-video/v4l2loopback
+v4l2loopback-utils              arch=- fedora=- gentoo=-
