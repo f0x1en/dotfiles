@@ -18,10 +18,10 @@
 @define-color theme_tooltip_fg_color #B8B8B8;
 @define-color borders #242424;
 @define-color unfocused_borders #242424;
-@define-color warning_color #C99A45;
+@define-color warning_color #D1A34D;
 @define-color error_color #CC5F5A;
-@define-color success_color #6FA05A;
-@define-color link_color #E2B964;
+@define-color success_color #7BAA62;
+@define-color link_color #D1A34D;
 @define-color link_visited_color #B07A80;
 @define-color content_view_bg #0F0F0F;
 @define-color wm_bg_a #0C0C0C;

@@ -6,10 +6,10 @@
 @define-color destructive_bg_color #B5504B;
 @define-color destructive_fg_color #D4D4D4;
 @define-color success_color #8FBF74;
-@define-color success_bg_color #6FA05A;
+@define-color success_bg_color #7BAA62;
 @define-color success_fg_color #0C0C0C;
-@define-color warning_color #E2B964;
-@define-color warning_bg_color #C99A45;
+@define-color warning_color #D1A34D;
+@define-color warning_bg_color #D1A34D;
 @define-color warning_fg_color #0C0C0C;
 @define-color error_color #CC5F5A;
 @define-color error_bg_color #B5504B;

@@ -8,7 +8,7 @@ set $browser firefox-esr
 ### Appearance
 # Palette: Campbell (neutral UI, color only for state)
 #   bg #0C0C0C  surface #242424  border #2A2A2A  dim #6B6B6B  fg #B8B8B8  bright #D4D4D4
-#   focus #6B6B6B  (state colors only: red #CC5F5A  yellow #C99A45  green #6FA05A)
+#   focus #707070  (state colors only: red #CC5F5A  amber #D1A34D  green #7BAA62)
 
 font pango:JetBrainsMono Nerd Font 10
 
