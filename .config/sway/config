@@ -37,7 +37,7 @@ client.background        #141414
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
 # Monitor
 exec_always sh -c 'pkill -x kanshi 2>/dev/null; exec kanshi'
-# status bar
+# Status bar
 exec_always sh -c 'pkill -x waybar 2>/dev/null; exec waybar'
 # Notifications
 exec mako
