@@ -37,7 +37,7 @@
 - Debian (testing), Sway on Wayland, zsh, kitty, nvim. Not KDE.
 - Dotfiles are a bare git repo at `~/.cfg` with `$HOME` as work tree. In Bash use the full form:
   `git --git-dir="$HOME/.cfg" --work-tree="$HOME" <cmd>` (the `config` alias exists only in interactive zsh).
-  Tracked config lives under `~/.config`, plus `~/.zshrc`, `~/.tmux.conf`, `packages/debian.txt`, `install.sh`.
+  Tracked config lives under `~/.config`, plus `~/.zshrc`, `~/.tmux.conf`, `packages/packages.txt`, `install.sh`.
   Many ignored files sit in `$HOME`: never add directories wholesale.
 - Claude may run `sudo` when a task needs it (user OK, 2026-11-07). Never store or print the password; pass it over stdin. Still confirm `apt` changes.
 - Colors follow one neutral palette (README "Palette"). Do not add new accent colors.

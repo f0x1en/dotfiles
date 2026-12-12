@@ -6,7 +6,7 @@ Debian dotfiles for a keyboard-driven Sway desktop with Zsh, Neovim and Kitty.
 
 | Category | Tools |
 |---|---|
-| OS | Debian Linux |
+| OS | Debian (also Arch, Fedora, Gentoo via `install.sh`) |
 | Window manager | Sway |
 | Status bar | Waybar |
 | Notifications | mako |
@@ -50,7 +50,7 @@ tree. No symlinks are used; files are managed in place.
 | Services | `.config/systemd/user/`, `.config/NetworkManager/dispatcher.d/90-netpref` |
 | Scripts | `.local/bin/` (tracked ones only), `.local/share/dota-accept/` |
 | Claude Code | `.claude/` (see [Claude Code](#claude-code)) |
-| Setup | `install.sh`, `packages/`, `README.md` |
+| Setup | `install.sh`, `packages/` (`packages.txt`: every distro), `README.md` |
 
 ## Palette
 
@@ -161,71 +161,96 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 |---|---|
 | `Ctrl + Shift + H` | Open terminal scrollback in Neovim |
 
-## Quick setup on Debian
+## Quick setup
 
-The package list targets Debian testing/sid. On Debian 13 (trixie) `yazi` and
-`scrcpy` are not packaged: the installer skips unknown packages with a warning,
-and fetches `yazi` from its GitHub release. Install `scrcpy` by hand if needed.
-`cargo` is 1.85 there, so a `cargo install` tool that needs a newer Rust only
-warns.
+Works on Debian/Ubuntu, Arch, Fedora and Gentoo, and on distros based on them
+(Mint, Pop!_OS, Manjaro, EndeavourOS, Nobara and so on).
 
-On a minimal install (no desktop, e.g. a VM) the installer pulls in the whole
-Sway stack and `greetd`, which then owns the login screen. For the tuigreet
-login used here, set `command = "tuigreet --time --remember --remember-session --asterisks
---sessions /usr/share/wayland-sessions --session-wrapper /usr/local/bin/sway-login"`
-in `/etc/greetd/config.toml`. `sway-login` runs the session through `zsh -l` so
-`~/.zprofile` sets PATH; a copy is in `.config/greetd/sway-login` (neither /etc file is tracked). A normal user needs
-`sudo` first (`su -`, then `apt-get install sudo git curl ca-certificates` and
-`usermod -aG sudo USER`, then log in again). Do not run the installer as root:
-it would configure `/root`. In VMware enable 3D acceleration, or start Sway with
-`WLR_RENDERER=pixman`; add `open-vm-tools` for clipboard and resize.
+1. Install git and curl, and get `sudo` for your user:
 
-Install Git and curl first:
+   | Distro | Command |
+   |---|---|
+   | Debian / Ubuntu | `sudo apt-get install git curl ca-certificates` |
+   | Arch | `sudo pacman -S git curl` |
+   | Fedora | `sudo dnf install git curl` |
+   | Gentoo | `sudo emerge dev-vcs/git net-misc/curl` |
 
-```sh
-sudo apt-get update
-sudo apt-get install git curl ca-certificates
-```
+2. Download the installer:
 
-Download and run the installer:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/f0x1en/dotfiles/main/install.sh -o /tmp/dotfiles-install.sh
+   ```
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/f0x1en/dotfiles/main/install.sh -o /tmp/dotfiles-install.sh
-sh /tmp/dotfiles-install.sh
-```
+3. Run it. Pick one:
+
+   ```sh
+   sh /tmp/dotfiles-install.sh            # full Sway desktop
+   sh /tmp/dotfiles-install.sh --cli      # shell, nvim, tmux, yazi only: servers, VMs without graphics
+   sh /tmp/dotfiles-install.sh --dry-run  # print the packages for this distro, install nothing
+   ```
+
+Run it as your normal user, not as root: as root it would configure `/root`.
+It is safe to re-run. Conflicting files are backed up to
+`~/.dotfiles-backup-TIMESTAMP` before checkout.
 
 If GitHub hangs, start the proxy on `127.0.0.1:10808` and add
 `-x http://127.0.0.1:10808` to the `curl` line. The installer then uses that
-proxy by itself for all downloads when it answers. Use another proxy with
+proxy by itself when it answers. Use another proxy with
 `DOTFILES_PROXY=http://host:port sh ...`, or turn it off with `DOTFILES_PROXY=none`.
 
-The installer is safe to re-run. Existing conflicting configuration files are
-backed up under `~/.dotfiles-backup-TIMESTAMP` before checkout.
+### Per distro
+
+- Packages come from `packages/packages.txt`: Debian names, plus the Arch, Fedora
+  and Gentoo name where it differs. A name the distro does not have is skipped
+  with a warning, and the run goes on. Add a distro name there when one is wrong.
+- Not packaged, so skipped: on Arch the AUR-only ones (`wlrctl`, `mpdris2`,
+  `ocrmypdf`, Amiri and Vazirmatn fonts); on Fedora `yazi`, `scrcpy`, `tealdeer`
+  and the RPM Fusion Intel media driver; on Gentoo `fuzzel`, `wob`, `cliphist`,
+  `brightnessctl`, `yazi` and more (enable the GURU overlay, then emerge them).
+  `yazi` comes from its GitHub release on every distro.
+- Debian 13 (trixie): no `yazi` or `scrcpy` package, and `cargo` is 1.85, so
+  `wiremix` gets a newer Rust through rustup.
+- Gentoo builds from source: the desktop set takes hours. Try `--cli` first.
+- No systemd (Gentoo OpenRC, Void, containers): mpd, ssh-agent and the Claude
+  killswitch are not enabled; the installer says so at the end.
+
+### VMs and fresh installs
+
+- A minimal install (no desktop) gets the whole Sway stack and `greetd`, which
+  then owns the login screen. For the tuigreet login used here, set
+  `command = "tuigreet --time --remember --remember-session --asterisks --sessions /usr/share/wayland-sessions --session-wrapper /usr/local/bin/sway-login"`
+  in `/etc/greetd/config.toml`. `sway-login` runs the session through `zsh -l`
+  so `~/.zprofile` sets PATH; a copy is in `.config/greetd/sway-login`
+  (neither /etc file is tracked).
+- No `sudo` yet: `su -`, install `sudo`, add your user to the `sudo` group
+  (Debian) or `wheel` group (Arch, Fedora, Gentoo), then log in again.
+- VMware: enable 3D acceleration, or start Sway with `WLR_RENDERER=pixman`; add
+  `open-vm-tools` for clipboard and resize. VirtualBox: use VMSVGA with 3D on.
+- No graphics at all: use `--cli`.
 
 ### What the installer does
 
 1. Clones `f0x1en/dotfiles` as a bare repository at `~/.cfg`.
-2. Installs `packages/debian.txt` with `apt-get`.
+2. Installs `packages/packages.txt` with the distro's package manager
+   (`--cli`: only the `[cli]` section).
 3. Backs up conflicting files, then checks out the repository into `$HOME`.
 4. Sets Zsh as the login shell.
-5. Installs Oh My Zsh if it is missing.
-6. Installs TPM and the configured tmux plugins.
-7. Installs JetBrainsMono Nerd Font into `~/.local/share/fonts`.
-8. Creates `~/.config/aria2/aria2.conf` with a random RPC secret.
-9. Installs Neovim plugins with `lazy.nvim`.
-10. Installs `bluetui` and `wlctl` from GitHub release binaries, and `wiremix`
-    with Cargo (rustup when the system Rust is older than 1.88). Failed steps
-    are listed again at the end of the run.
-11. Enables the user `ssh-agent.socket`. Copy your SSH key to `~/.ssh` yourself;
-    Sway asks for its passphrase at login (`ssh-add` with zenity).
-12. Installs the Claude killswitch from `packages/claude-killswitch.*` into
-    `/etc` (nftables rule for your uid, systemd service). It rejects direct
-    traffic to Anthropic, so `claude` only works through the proxy at
-    `127.0.0.1:10808` (the `claude()` function in `.zshrc`). Start that proxy
-    first, or remove the rule: `sudo systemctl disable --now claude-killswitch`.
+5. Installs Oh My Zsh, TPM with the tmux plugins, and the Neovim plugins.
+6. Creates `~/.config/aria2/aria2.conf` with a random RPC secret.
+7. Desktop only: installs JetBrainsMono Nerd Font into `~/.local/share/fonts`,
+   `bluetui`, `wlctl` and `rmpc` from GitHub release binaries, and `wiremix`
+   with Cargo (rustup when the system Rust is older than 1.88). Enables the
+   user mpd services.
+8. Enables the user `ssh-agent.socket`. Copy your SSH key to `~/.ssh` yourself;
+   Sway asks for its passphrase at login (`ssh-add` with zenity).
+9. Installs the Claude killswitch from `packages/claude-killswitch.*` into
+   `/etc` (nftables rule for your uid, systemd service). It rejects direct
+   traffic to Anthropic, so `claude` only works through the proxy at
+   `127.0.0.1:10808` (the `claude()` function in `.zshrc`). Start that proxy
+   first, or remove the rule: `sudo systemctl disable --now claude-killswitch`.
 
-The installer does not run `apt autoremove`, configure API keys or credentials,
-or install third-party applications that are not in Debian.
+Failed or skipped steps are listed again at the end of the run. The installer
+does not remove packages or configure API keys or credentials.
 
 ## Manual setup and optional tools
 
