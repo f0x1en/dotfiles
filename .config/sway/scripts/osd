@@ -1,6 +1,6 @@
 #!/bin/sh
+# osd: change volume, mic or brightness, then show it on the wob bar.
 # Usage: osd {vol-up|vol-down|vol-mute|mic-mute|bright-up|bright-down}
-# Changes the setting, then shows it on the wob bar.
 WOB="$XDG_RUNTIME_DIR/wob.sock"
 SINK=@DEFAULT_SINK@
 SRC=@DEFAULT_SOURCE@

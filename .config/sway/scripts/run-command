@@ -1,5 +1,5 @@
 #!/bin/sh
-
+# run-command (mod+x): run one zsh command line in the background, log to ~/.local/state/sway-command.log.
 cmd=$(printf '' | fuzzel --dmenu --prompt='Run: ') || exit 0
 [ -n "$cmd" ] || exit 0
 

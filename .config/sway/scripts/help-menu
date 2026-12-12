@@ -1,5 +1,5 @@
 #!/bin/sh
-
+# help-menu (mod+/): key cheat sheet. Keep in step with sway/config and README.
 cat <<'HELP' | less -R
  WINDOWS
   Super + h/j/k/l       Focus window

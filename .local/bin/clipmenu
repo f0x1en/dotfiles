@@ -1,5 +1,5 @@
 #!/bin/sh
-
+# clipmenu: pick a clipboard history entry in fuzzel and copy it again.
 cliphist list |
     fuzzel --dmenu --prompt="Clipboard> " |
     cliphist decode |

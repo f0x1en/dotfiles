@@ -1,5 +1,5 @@
 #!/bin/sh
-
+# power-menu (mod+Shift+p): lock, sleep, hibernate, logout, reboot or shut down.
 choice=$(printf '%s\n' \
     'Lock' \
     'Sleep' \

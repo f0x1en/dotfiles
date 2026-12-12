@@ -1,5 +1,5 @@
 #!/bin/sh
-# Display menu, like Windows Win+P. Picks a kanshi profile while the external
+# display-mode (mod+Shift+o): display menu, like Windows Win+P. Picks a kanshi profile while the external
 # monitor is plugged in. "Extend" uses the `both` profile and saves the laptop
 # side in the kanshi config, so the next plug-in uses it too.
 

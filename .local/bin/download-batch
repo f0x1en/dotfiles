@@ -1,4 +1,5 @@
 #!/bin/sh
+# download-batch: download every URL in ~/Downloads/batches/urls.txt with aria2, 3 at a time.
 exec /usr/bin/aria2c \
   --conf-path="$HOME/.config/aria2/aria2.conf" \
   --input-file="$HOME/Downloads/batches/urls.txt" \

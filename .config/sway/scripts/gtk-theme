@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply the GTK look via gsettings (GTK apps on Wayland read these, not only settings.ini).
+# gtk-theme: apply the GTK look via gsettings (GTK apps on Wayland read these, not only settings.ini).
 # dconf is not tracked in the dotfiles repo, so sway runs this at startup.
 command -v gsettings >/dev/null 2>&1 || exit 0
 g() { gsettings set org.gnome.desktop.interface "$1" "$2"; }

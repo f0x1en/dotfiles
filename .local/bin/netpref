@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""netpref - NetworkManager routing-preference utility.
+"""netpref: pick which NetworkManager connection carries the default route.
 
 Usage:
     netpref wifi|tether|lan|default|status
 
-Persists preference across NetworkManager reconnect events via dispatcher hook.
+The choice survives reconnects through the NetworkManager dispatcher hook.
 """
 
 import json

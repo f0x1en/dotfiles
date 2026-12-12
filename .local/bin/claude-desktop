@@ -1,5 +1,5 @@
 #!/bin/sh
-# Claude desktop app: always go through the mixed proxy, never direct.
+# claude-desktop: run the Claude desktop app, always go through the mixed proxy, never direct.
 # --proxy-server covers the Chromium side; env vars cover Node and child
 # processes (Claude Code sessions, MCP servers).
 p=http://127.0.0.1:10808

@@ -1,3 +1,3 @@
 #!/bin/sh
-# Used by ssh-add at login: ask for the key passphrase once per boot.
+# ssh-askpass: ask for the SSH key passphrase once per boot (ssh-add at login).
 exec zenity --password --title="SSH key passphrase"

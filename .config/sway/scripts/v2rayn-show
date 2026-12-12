@@ -1,5 +1,5 @@
 #!/bin/sh
-# Show v2rayN, never start a second copy.
+# v2rayn-show (mod+Shift+v): show v2rayN, never start a second copy.
 # Window open: focus it. Hidden in the tray: activate its tray icon, then focus.
 # Not running: start it.
 swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0

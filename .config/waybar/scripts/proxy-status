@@ -1,5 +1,5 @@
 #!/bin/sh
-# Waybar custom/proxy: delay through 127.0.0.1:10808 (v2rayN).
+# proxy-status: Waybar custom/proxy, delay through 127.0.0.1:10808 (v2rayN).
 # Class ok or down. Signal 8 refreshes it.
 r=$(curl -s -o /dev/null -m 8 --noproxy '' -x socks5h://127.0.0.1:10808 \
     -w '%{http_code} %{time_total}' https://www.gstatic.com/generate_204)

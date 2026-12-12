@@ -1,5 +1,6 @@
 #!/bin/sh
-# Usage: peek N | peek up | peek down
+# peek: show another workspace's window over this one, see-through.
+# Usage: peek N | peek go N | peek up | peek down
 # peek N (mod+Ctrl+N): float the last-focused window of workspace N over the
 # current workspace, see-through, and focus it.
 # Same key again, mod+<current workspace>, any mod+Ctrl+N, or switching

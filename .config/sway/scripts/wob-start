@@ -1,5 +1,5 @@
 #!/bin/sh
-# (Re)start wob fed by a fifo that scripts/osd writes to.
+# wob-start: (re)start wob, fed by a fifo that scripts/osd writes to.
 SOCK="$XDG_RUNTIME_DIR/wob.sock"
 pkill -x wob
 pkill -x -f "tail -f $SOCK"
