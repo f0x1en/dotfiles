@@ -1,7 +1,6 @@
 # Dotfiles
 
-Personal Linux dotfiles for a minimal, keyboard-driven environment built around
-Sway, Zsh, Neovim, and Kitty.
+Debian dotfiles for a keyboard-driven Sway desktop with Zsh, Neovim and Kitty.
 
 ## Stack
 
@@ -24,7 +23,7 @@ Sway, Zsh, Neovim, and Kitty.
 | Image viewer | imv |
 | Browser | Firefox ESR |
 | Media player | mpv |
-| Music | mpd + rmpc (Mod+M), mpc, mpDris2 |
+| Music | mpd + rmpc (Mod+Shift+M), mpc, mpDris2 |
 | Audio | PipeWire + WirePlumber + Wiremix |
 | Network | NetworkManager + wlctl |
 | Bluetooth | BlueZ + bluetui |
@@ -39,17 +38,19 @@ tree. No symlinks are used; files are managed in place.
 
 | Area | Paths |
 |---|---|
-| Shell | `.zshrc`, `.zprofile`, `.gitconfig` |
+| Shell | `.zshrc`, `.zprofile`, `.zshrc.local.example`, `.gitconfig` |
 | Terminal | `.tmux.conf`, `.config/kitty/` |
-| Window manager | `.config/sway/`, `.config/waybar/`, `.config/kanshi/`, `.config/swaylock/`, `.config/wob/` |
-| Desktop | `.config/mako/`, `.config/fuzzel/`, `.config/mimeapps.list`, `.config/user-dirs.dirs` |
-| GTK | `.gtkrc-2.0`, `.config/gtk-3.0/settings.ini`, `.config/gtk-4.0/settings.ini` |
+| Window manager | `.config/sway/`, `.config/waybar/`, `.config/kanshi/`, `.config/swaylock/`, `.config/wob/`, `.config/greetd/sway-login` |
+| Desktop | `.config/mako/`, `.config/fuzzel/`, `.config/fontconfig/`, `.config/mimeapps.list`, `.config/user-dirs.dirs`, `.local/share/applications/` |
+| GTK | `.gtkrc-2.0`, `.config/gtk-3.0/`, `.config/gtk-4.0/` |
 | Editor | `.config/nvim/` |
-| CLI tools | `.config/atuin/`, `.config/btop/`, `.config/tealdeer/`, `.config/yazi/` |
+| CLI tools | `.config/atuin/`, `.config/btop/`, `.config/tealdeer/`, `.config/yazi/`, `.config/rtk/`, `.config/gh/config.yml`, `.config/opencode/`, `.config/aria2/aria2.conf.example` |
+| Audio and music | `.config/mpd/`, `.config/rmpc/`, `.config/wiremix/`, `.config/wireplumber/` |
 | Documents | `.config/pandoc/`, `.config/zathura/` |
-| Services | `.config/NetworkManager/dispatcher.d/90-netpref` |
-| Scripts | `.local/bin/clipmenu`, `.local/bin/download-batch`, `.local/bin/netpref` |
-| Setup | `install.sh`, `packages/debian.txt`, `README.md` |
+| Services | `.config/systemd/user/`, `.config/NetworkManager/dispatcher.d/90-netpref` |
+| Scripts | `.local/bin/` (tracked ones only), `.local/share/dota-accept/` |
+| Claude Code | `.claude/` (see [Claude Code](#claude-code)) |
+| Setup | `install.sh`, `packages/`, `README.md` |
 
 ## Palette
 
@@ -94,9 +95,15 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 | `Mod + E` | Open Yazi |
 | `Mod + T` | Open Telegram |
 | `Mod + X` | Run a command |
+| `Mod + Shift + O` | Display mode menu (kanshi profiles) |
+| `Mod + Shift + V` | Show v2rayN (proxy) |
+| `Mod + Shift + M` | Show or hide music (rmpc) |
+| `Mod + Ctrl + B` | Toggle Waybar |
+| `Mod + Space` | Switch keyboard layout (us / ir) |
 | `Mod + /` | Help menu |
 | `Mod + C` | Clipboard history |
 | `Mod + Print` | Screenshot a region to clipboard |
+| `Mod + Shift + Print` / `Mod + Ctrl + Print` | Screenshot screen / region to `~/Pictures/screenshots` |
 | `Mod + Shift + Q` | Close window |
 | `Mod + Shift + C` | Reload configuration |
 | `Mod + Shift + E` | Exit Sway |
@@ -105,6 +112,8 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 | `Mod + Ctrl + H/J/K/L` | Resize window |
 | `Mod + 1–9` | Switch workspace |
 | `Mod + Shift + 1–9` | Move window to workspace |
+| `Mod + Ctrl + 1–9` | Peek: float workspace N's window over this one (toggle) |
+| `Mod + Ctrl + =` / `-` | Peek window more / less opaque |
 | `Mod + B` | Split vertically |
 | `Mod + V` | Split horizontally |
 | `Mod + F` | Toggle fullscreen |
@@ -117,9 +126,8 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 
 ### Hardware controls
 
-Volume, mic and brightness changes show a bar on screen (wob): blue for volume,
-green for mic, yellow for brightness, red when muted. Waybar also shows the
-current volume, mic state, brightness and keyboard layout.
+Volume, mic and brightness changes show a gray bar on screen (wob), red when
+muted. Waybar also shows volume, mic state, brightness and keyboard layout.
 
 | Shortcut | Action |
 |---|---|
@@ -127,6 +135,8 @@ current volume, mic state, brightness and keyboard layout.
 | `Mod + F2` / `F3` | Volume down / up |
 | `Mod + F4` | Toggle microphone mute |
 | `Mod + F5` / `F6` | Brightness down / up |
+| `Mod + F7` / `F8` / `F9` | Music previous / play-pause / next |
+| `Mod + F10` | Shuffle the rest of the queue |
 
 The network, Bluetooth, and audio tools run in floating Kitty windows.
 
@@ -152,11 +162,6 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 | `Ctrl + Shift + H` | Open terminal scrollback in Neovim |
 
 ## Quick setup on Debian
-
-These dotfiles configure a keyboard-driven desktop based on Sway. The installer
-installs the packages listed in `packages/debian.txt`, checks out tracked files
-into their normal locations under your home directory, and prepares the shell,
-tmux, Neovim, and fonts.
 
 The package list targets Debian testing/sid. On Debian 13 (trixie) `yazi` and
 `scrcpy` are not packaged: the installer skips unknown packages with a warning,
@@ -247,7 +252,7 @@ Other manual steps:
 ## Claude Code
 
 Tracked: `.claude/CLAUDE.md`, `.claude/settings.json`, `.claude/statusline.sh`,
-`.claude/hooks/`, `.claude/skills/{park,where-am-i}`, `.config/rtk/config.toml`.
+`.claude/hooks/`, `.claude/skills/{park,where-am-i,pdf-md}`, `.config/rtk/config.toml`.
 Credentials, history, projects and handoff notes are never tracked (`.gitignore`
 ignores every file that is not already tracked). Third-party skills: see
 `.claude/skills/THIRD-PARTY.md`.
@@ -255,15 +260,13 @@ ignores every file that is not already tracked). Third-party skills: see
 | Piece | What it does |
 |---|---|
 | Concise output style | Lead with the result, no preamble or recaps (`outputStyle` in settings) |
+| Default modes | `session-start.sh` and `caveman-reminder.sh` turn on caveman, i-have-adhd and ponytail each session |
 | `/park` | Save a handoff note to `~/.claude/handoffs/` (goal, done, state, one next step) |
 | `/where-am-i` | Read it back: seven fixed lines ending in one next step |
 | Status line | model, directory, git branch and changes, context %, `handoff` flag |
 | Notifications | Desktop alert when Claude needs you; "finished" alert only for turns over 30 s |
 | Guard hook | Blocks `git add -A` / `add .` / `add -f <dir>` on the dotfiles repo; asks before force-push, `reset --hard`, `clean -f` |
 | rtk hook | Condenses `git status`, `ls`, build output; `cat`, `head`, `tail`, `sed`, `git diff/show` stay exact |
-
-`.claude/permissions-suggested.json` is a review file, not loaded by Claude Code.
-Merge it into `settings.json` yourself if you want the allow/deny rules.
 
 ## Secrets and local overrides
 
@@ -324,8 +327,6 @@ git --git-dir="$HOME/.cfg" --work-tree="$HOME" status
 
 - `.gitconfig` uses `gh` as the credential helper. If you need a proxy for
   GitHub, add an `[http]` `proxy` entry yourself; none is configured.
-- Keybindings and monitor profiles are specific to this Sway configuration.
-- Display profiles are managed by kanshi in `.config/kanshi/config`.
 - Yazi uses Kitty's graphics protocol for image previews.
 - GTK, cursor, and icon theme names must be installed separately if you want the
   exact desktop appearance.
@@ -336,4 +337,3 @@ git --git-dir="$HOME/.cfg" --work-tree="$HOME" status
 - Not installed by the installer: Claude Code itself, and the `caveman`,
   `ponytail` and other third-party skills named in `.claude/CLAUDE.md`
   (see `.claude/skills/THIRD-PARTY.md`).
-- Review the configuration before using it on another machine.

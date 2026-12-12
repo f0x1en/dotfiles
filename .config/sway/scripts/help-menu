@@ -16,6 +16,8 @@ cat <<'HELP' | less -R
  WORKSPACES
   Super + 1–9            Switch workspace
   Super + Shift + 1–9    Move window to workspace
+  Super + Ctrl + 1–9     Peek: float workspace N's window here (toggle)
+  Super + Ctrl + = / -   Peek window more/less opaque
 
  APPS & TOOLS
   Super + Return         Terminal
@@ -29,11 +31,12 @@ cat <<'HELP' | less -R
   Super + Shift + n      Network
   Super + Shift + b      Bluetooth
   Super + Shift + a      Audio mixer
+  Super + Shift + v      Proxy (v2rayN)
   Super + Ctrl + b       Show/hide status bar
   Super + Space          Switch keyboard layout (us/ir)
 
  MUSIC
-  Super + m              Show/hide player (rmpc)
+  Super + Shift + m      Show/hide player (rmpc)
   Super + F7 / F9        Previous/next song
   Super + F8             Play/pause
   Super + F10            Shuffle upcoming songs
