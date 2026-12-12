@@ -23,6 +23,7 @@ iproute2                        fedora=iproute gentoo=sys-apps/iproute2
 openssh-client                  arch=openssh fedora=openssh-clients suse=openssh-clients gentoo=net-misc/openssh void=openssh
 nftables                        gentoo=net-firewall/nftables
 python3                         arch=python suse=python313 gentoo=-
+passwd                          arch=shadow fedora=shadow-utils suse=shadow gentoo=sys-apps/shadow void=shadow alpine=shadow
 
 # Shell and terminal tools
 zsh                             gentoo=app-shells/zsh
