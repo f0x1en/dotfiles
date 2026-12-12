@@ -155,7 +155,7 @@ zathura() { run-bg zathura "$@" }
 mousepad() { run-bg mousepad "$@" }
 
 # scrcpy
-typeset -ga SCRCPY_OPTS=(-Sw -m1920 --max-fps=60 --power-off-on-close)
+typeset -ga SCRCPY_OPTS=(-Sw -m1920 --max-fps=60 --power-off-on-close --audio-source=output)
 
 phone-on() {
     BG_LOG="$HOME/.local/state/phone.log" run-bg scrcpy $SCRCPY_OPTS
