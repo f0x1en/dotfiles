@@ -6,7 +6,7 @@ Debian dotfiles for a keyboard-driven Sway desktop with Zsh, Neovim and Kitty.
 
 | Category | Tools |
 |---|---|
-| OS | Debian (also Arch, Fedora, Gentoo via `install.sh`) |
+| OS | Debian (also Arch, Fedora, openSUSE, Gentoo, Void via `install.sh`) |
 | Window manager | Sway |
 | Status bar | Waybar |
 | Notifications | mako |
@@ -163,8 +163,9 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 
 ## Quick setup
 
-Works on Debian/Ubuntu, Arch, Fedora and Gentoo, and on distros based on them
-(Mint, Pop!_OS, Manjaro, EndeavourOS, Nobara and so on).
+Works on Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo and Void, and on distros
+based on them (Mint, Pop!_OS, Manjaro, EndeavourOS, Nobara and so on), with
+systemd, OpenRC or runit.
 
 1. Install git and curl, and get `sudo` for your user:
 
@@ -173,7 +174,9 @@ Works on Debian/Ubuntu, Arch, Fedora and Gentoo, and on distros based on them
    | Debian / Ubuntu | `sudo apt-get install git curl ca-certificates` |
    | Arch | `sudo pacman -S git curl` |
    | Fedora | `sudo dnf install git curl` |
+   | openSUSE | `sudo zypper install git curl` |
    | Gentoo | `sudo emerge dev-vcs/git net-misc/curl` |
+   | Void | `sudo xbps-install git curl` |
 
 2. Download the installer:
 
@@ -200,19 +203,24 @@ proxy by itself when it answers. Use another proxy with
 
 ### Per distro
 
-- Packages come from `packages/packages.txt`: Debian names, plus the Arch, Fedora
-  and Gentoo name where it differs. A name the distro does not have is skipped
-  with a warning, and the run goes on. Add a distro name there when one is wrong.
-- Not packaged, so skipped: on Arch the AUR-only ones (`wlrctl`, `mpdris2`,
-  `ocrmypdf`, Amiri and Vazirmatn fonts); on Fedora `yazi`, `scrcpy`, `tealdeer`
-  and the RPM Fusion Intel media driver; on Gentoo `fuzzel`, `wob`, `cliphist`,
-  `brightnessctl`, `yazi` and more (enable the GURU overlay, then emerge them).
-  `yazi` comes from its GitHub release on every distro.
-- Debian 13 (trixie): no `yazi` or `scrcpy` package, and `cargo` is 1.85, so
-  `wiremix` gets a newer Rust through rustup.
+- Packages come from `packages/packages.txt`: Debian names, plus the Arch,
+  Fedora, openSUSE, Gentoo and Void name where it differs. A name the distro does
+  not have is skipped with a warning, and the run goes on. Fix a wrong name there.
+- Tools missing from the main repos come from the distro's extra repos, enabled
+  by the installer: the AUR on Arch (built with `makepkg`, as your user), the
+  GURU overlay on Gentoo, COPR on Fedora (`yazi`, `scrcpy`).
+- Still not packaged anywhere on that distro, so skipped: `wlrctl` and `mpdris2`
+  on Gentoo; `tealdeer` on Fedora; a few fonts and OCR languages. `yazi` also
+  comes from its GitHub release when no package exists.
+- Debian 13 (trixie): `cargo` is 1.85, so `wiremix` gets a newer Rust through rustup.
 - Gentoo builds from source: the desktop set takes hours. Try `--cli` first.
-- No systemd (Gentoo OpenRC, Void, containers): mpd, ssh-agent and the Claude
-  killswitch are not enabled; the installer says so at the end.
+- Init systems: system services (NetworkManager, bluetooth, and seatd where
+  there is no logind) are enabled for systemd, OpenRC or runit. Without systemd,
+  Sway starts ssh-agent, PipeWire, mpd and music-watch itself
+  (`.config/sway/scripts/session-services`), and `.zprofile` makes
+  `XDG_RUNTIME_DIR` when nothing else does.
+- Another distro: add a column for it in `packages/packages.txt` and a case for
+  its package manager in `install.sh` (four one-line functions).
 
 ### VMs and fresh installs
 
@@ -223,7 +231,7 @@ proxy by itself when it answers. Use another proxy with
   so `~/.zprofile` sets PATH; a copy is in `.config/greetd/sway-login`
   (neither /etc file is tracked).
 - No `sudo` yet: `su -`, install `sudo`, add your user to the `sudo` group
-  (Debian) or `wheel` group (Arch, Fedora, Gentoo), then log in again.
+  (Debian) or `wheel` group (the others), then log in again.
 - VMware: enable 3D acceleration, or start Sway with `WLR_RENDERER=pixman`; add
   `open-vm-tools` for clipboard and resize. VirtualBox: use VMSVGA with 3D on.
 - No graphics at all: use `--cli`.
@@ -241,13 +249,15 @@ proxy by itself when it answers. Use another proxy with
    `bluetui`, `wlctl` and `rmpc` from GitHub release binaries, and `wiremix`
    with Cargo (rustup when the system Rust is older than 1.88). Enables the
    user mpd services.
-8. Enables the user `ssh-agent.socket`. Copy your SSH key to `~/.ssh` yourself;
+8. Desktop only: enables NetworkManager, bluetooth and (no logind) seatd.
+   Enables the user `ssh-agent.socket` (systemd). Copy your SSH key to `~/.ssh` yourself;
    Sway asks for its passphrase at login (`ssh-add` with zenity).
 9. Installs the Claude killswitch from `packages/claude-killswitch.*` into
    `/etc` (nftables rule for your uid, systemd service). It rejects direct
    traffic to Anthropic, so `claude` only works through the proxy at
    `127.0.0.1:10808` (the `claude()` function in `.zshrc`). Start that proxy
    first, or remove the rule: `sudo systemctl disable --now claude-killswitch`.
+   OpenRC: `/etc/local.d/claude-killswitch.start`; runit: a line in `/etc/rc.local`.
 
 Failed or skipped steps are listed again at the end of the run. The installer
 does not remove packages or configure API keys or credentials.

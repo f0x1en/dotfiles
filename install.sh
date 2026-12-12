@@ -69,8 +69,7 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *" gentoo "*) FAMILY=gentoo ;;
     *" suse "*|*" opensuse "*|*" opensuse-tumbleweed "*) FAMILY=suse ;;
     *" void "*) FAMILY=void ;;
-    *" alpine "*) FAMILY=alpine ;;
-    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo, Void, Alpine and their derivatives. Add a column for it in packages/packages.txt." ;;
+    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo, Void and their derivatives. Add a column for it in packages/packages.txt." ;;
 esac
 
 case "$FAMILY" in
@@ -80,7 +79,6 @@ case "$FAMILY" in
     gentoo) git_hint="sudo emerge dev-vcs/git" ;;
     suse) git_hint="sudo zypper install git" ;;
     void) git_hint="sudo xbps-install git" ;;
-    alpine) git_hint="doas apk add git" ;;
 esac
 command -v git >/dev/null 2>&1 || die "Install git first: $git_hint"
 
@@ -88,9 +86,7 @@ if [ "$(id -u)" -eq 0 ]; then
     as_root() { "$@"; }
 else
     if ! command -v sudo >/dev/null 2>&1; then
-        # Alpine ships doas; it keeps the environment it is given through env.
-        command -v doas >/dev/null 2>&1 || die "Install sudo (or doas) or run this script as root."
-        sudo() { doas "$@"; }
+        die "Install sudo or run this script as root."
     fi
     # Pass the proxy on: sudo drops these variables. Empty means no proxy.
     as_root() {
@@ -141,11 +137,6 @@ case "$FAMILY" in
         pkg_known() { xbps-query -R "$1" >/dev/null 2>&1; }
         pkg_install() { as_root xbps-install -uy "$@"; }
         ;;
-    alpine)
-        pkg_refresh() { as_root apk update; }
-        pkg_known() { [ -n "$(apk search -e "${1%@testing}" 2>/dev/null)" ]; }
-        pkg_install() { as_root apk add "$@"; }
-        ;;
 esac
 
 # Extra repos a package line can ask for (see the header of packages.txt).
@@ -162,11 +153,6 @@ enable_extra_repos() {
         for project in $(sed -n 's/^copr:\([^:]*\):.*/\1/p' "$1" | sort -u); do
             as_root dnf copr enable -y "$project" || warn "Could not enable COPR $project."
         done
-    fi
-    if grep -q '@testing$' "$1" && ! grep -q '^@testing' /etc/apk/repositories; then
-        say "Adding the Alpine testing repository as @testing..."
-        printf '@testing https://dl-cdn.alpinelinux.org/alpine/edge/testing\n' |
-            as_root tee -a /etc/apk/repositories >/dev/null
     fi
 }
 
