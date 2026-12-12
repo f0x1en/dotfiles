@@ -26,6 +26,7 @@ python3                         arch=python suse=python313 gentoo=-
 passwd                          arch=shadow fedora=shadow-utils suse=shadow gentoo=sys-apps/shadow void=shadow alpine=shadow
 
 # Shell and terminal tools
+bash                            gentoo=app-shells/bash
 zsh                             gentoo=app-shells/zsh
 neovim                          gentoo=app-editors/neovim
 tmux                            gentoo=app-misc/tmux
