@@ -1,0 +1,15 @@
+#!/bin/sh
+# session-services: without systemd (OpenRC, runit), start what systemd user units
+# start elsewhere: ssh-agent, PipeWire, mpd, mpDris2, music-watch. Sway runs it once.
+[ -d /run/systemd/system ] && exit 0
+
+sock="$XDG_RUNTIME_DIR/openssh_agent"
+[ -S "$sock" ] || ssh-agent -a "$sock" >/dev/null
+
+start() { pgrep -u "$(id -u)" -x "${1##*/}" >/dev/null || "$@" >/dev/null 2>&1 & }
+start pipewire
+start wireplumber
+start pipewire-pulse
+start mpd --no-daemon "$HOME/.config/mpd/mpd.conf"
+command -v mpDris2 >/dev/null && start mpDris2
+start "$HOME/.local/bin/music" watch

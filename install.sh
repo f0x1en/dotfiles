@@ -67,7 +67,10 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *" arch "*) FAMILY=arch ;;
     *" fedora "*|*" rhel "*) FAMILY=fedora ;;
     *" gentoo "*) FAMILY=gentoo ;;
-    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, Gentoo and their derivatives." ;;
+    *" suse "*|*" opensuse "*|*" opensuse-tumbleweed "*) FAMILY=suse ;;
+    *" void "*) FAMILY=void ;;
+    *" alpine "*) FAMILY=alpine ;;
+    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo, Void, Alpine and their derivatives. Add a column for it in packages/packages.txt." ;;
 esac
 
 case "$FAMILY" in
@@ -75,6 +78,9 @@ case "$FAMILY" in
     arch) git_hint="sudo pacman -S git" ;;
     fedora) git_hint="sudo dnf install git" ;;
     gentoo) git_hint="sudo emerge dev-vcs/git" ;;
+    suse) git_hint="sudo zypper install git" ;;
+    void) git_hint="sudo xbps-install git" ;;
+    alpine) git_hint="doas apk add git" ;;
 esac
 command -v git >/dev/null 2>&1 || die "Install git first: $git_hint"
 
@@ -82,7 +88,9 @@ if [ "$(id -u)" -eq 0 ]; then
     as_root() { "$@"; }
 else
     if ! command -v sudo >/dev/null 2>&1; then
-        die "Install sudo or run this script as root."
+        # Alpine ships doas; it keeps the environment it is given through env.
+        command -v doas >/dev/null 2>&1 || die "Install sudo (or doas) or run this script as root."
+        sudo() { doas "$@"; }
     fi
     # Pass the proxy on: sudo drops these variables. Empty means no proxy.
     as_root() {
@@ -112,13 +120,55 @@ case "$FAMILY" in
     gentoo)
         repo=$(portageq get_repo_path / gentoo 2>/dev/null || printf /var/db/repos/gentoo)
         pkg_refresh() { [ -d "$repo/sys-apps" ] || as_root emerge --sync; }
-        pkg_known() { [ -d "$repo/$1" ]; }
+        pkg_known() {
+            case "$1" in
+                guru:*) [ -d "$(portageq get_repo_path / guru 2>/dev/null)/${1#guru:}" ] ;;
+                *) [ -d "$repo/$1" ] ;;
+            esac
+        }
         pkg_install() {
             say "Gentoo builds from source: the desktop set takes hours."
             as_root emerge --noreplace --ask=n "$@"
         }
         ;;
+    suse)
+        pkg_refresh() { as_root zypper --non-interactive refresh; }
+        pkg_known() { zypper -q search -x "$1" >/dev/null 2>&1; }
+        pkg_install() { as_root zypper --non-interactive install --no-recommends "$@"; }
+        ;;
+    void)
+        pkg_refresh() { as_root xbps-install -Sy; }
+        pkg_known() { xbps-query -R "$1" >/dev/null 2>&1; }
+        pkg_install() { as_root xbps-install -uy "$@"; }
+        ;;
+    alpine)
+        pkg_refresh() { as_root apk update; }
+        pkg_known() { [ -n "$(apk search -e "${1%@testing}" 2>/dev/null)" ]; }
+        pkg_install() { as_root apk add "$@"; }
+        ;;
 esac
+
+# Extra repos a package line can ask for (see the header of packages.txt).
+enable_extra_repos() {
+    if grep -q '^guru:' "$1"; then
+        say "Enabling the GURU overlay..."
+        { command -v eselect >/dev/null 2>&1 && eselect repository list >/dev/null 2>&1 ||
+            as_root emerge --noreplace --ask=n app-eselect/eselect-repository; } &&
+            as_root eselect repository enable guru &&
+            as_root emaint sync -r guru || warn "Could not enable the GURU overlay."
+    fi
+    if grep -q '^copr:' "$1"; then
+        as_root dnf install -y dnf-command\(copr\) >/dev/null 2>&1 || true
+        for project in $(sed -n 's/^copr:\([^:]*\):.*/\1/p' "$1" | sort -u); do
+            as_root dnf copr enable -y "$project" || warn "Could not enable COPR $project."
+        done
+    fi
+    if grep -q '@testing$' "$1" && ! grep -q '^@testing' /etc/apk/repositories; then
+        say "Adding the Alpine testing repository as @testing..."
+        printf '@testing https://dl-cdn.alpinelinux.org/alpine/edge/testing\n' |
+            as_root tee -a /etc/apk/repositories >/dev/null
+    fi
+}
 
 if [ ! -d "$CFG" ]; then
     say "Cloning dotfiles into $CFG..."
@@ -160,25 +210,50 @@ resolve_packages <"$tmp/packages.txt" >"$tmp/wanted.txt"
 [ -s "$tmp/wanted.txt" ] || die "The package manifest is empty."
 
 say "Installing $FAMILY packages ($PROFILE profile)..."
+[ "$DRY_RUN" -eq 1 ] || enable_extra_repos "$tmp/wanted.txt"
 pkg_refresh || warn "Could not refresh the package index."
+
+# AUR packages are built after the rest (they need base-devel and git).
+grep '^aur:' "$tmp/wanted.txt" | sed 's/^aur://' >"$tmp/aur.txt" || true
+grep -v '^aur:' "$tmp/wanted.txt" >"$tmp/repo.txt" || true
 
 # Skip names this distro does not know: one unknown name aborts the whole install.
 set --
 while IFS= read -r package; do
-    if pkg_known "$package"; then
+    if pkg_known "${package#copr:*:}"; then
         set -- "$@" "$package"
     else
         warn "package not available, skipping: $package"
     fi
-done <"$tmp/wanted.txt"
+done <"$tmp/repo.txt"
 
 if [ "$DRY_RUN" -eq 1 ]; then
     printf '%s\n' "$@"
+    sed 's/^/aur:/' "$tmp/aur.txt"
     [ -n "$warnings" ] && printf '\nSkipped:%s\n' "$warnings" >&2
     exit 0
 fi
 
+# Strip the repo markers: emerge wants the bare atom, dnf the bare name.
+set -- $(printf '%s\n' "$@" | sed -e 's/^guru://' -e 's/^copr:[^:]*://')
 pkg_install "$@" || die "Package installation failed."
+
+install_aur() {
+    [ -s "$tmp/aur.txt" ] || return 0
+    if [ "$(id -u)" -eq 0 ]; then
+        warn "AUR packages need a normal user (makepkg refuses root): $(tr '\n' ' ' <"$tmp/aur.txt")"
+        return 0
+    fi
+    while IFS= read -r package; do
+        pacman -Q "$package" >/dev/null 2>&1 && continue
+        say "Building $package from the AUR..."
+        rm -rf "$tmp/aur-$package"
+        retry git clone --depth=1 "https://aur.archlinux.org/$package.git" "$tmp/aur-$package" &&
+            (cd "$tmp/aur-$package" && makepkg -si --noconfirm --needed) ||
+            warn "Could not build $package from the AUR."
+    done <"$tmp/aur.txt"
+}
+install_aur
 
 backup="$HOME/.dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 backed_up=0
@@ -410,11 +485,44 @@ install_local_overrides() {
     fi
 }
 
-# User services need systemd (not on OpenRC/runit, or in containers).
+# Init system: systemd, OpenRC or runit. Without systemd, Sway starts the user
+# services itself (~/.config/sway/scripts/session-services).
 has_systemd() { [ -d /run/systemd/system ]; }
+if has_systemd; then INIT=systemd
+elif command -v rc-update >/dev/null 2>&1; then INIT=openrc
+elif [ -d /etc/sv ] && [ -d /var/service ]; then INIT=runit
+else INIT=none
+fi
+
+# svc_enable NAME [RUNIT_NAME]: start a system service now and at every boot.
+svc_enable() {
+    case "$INIT" in
+        systemd) as_root systemctl enable --now "$1.service" >/dev/null 2>&1 ;;
+        openrc) as_root rc-update add "$1" default >/dev/null 2>&1 && as_root rc-service "$1" start >/dev/null 2>&1 ;;
+        runit) [ -d "/etc/sv/${2:-$1}" ] && { [ -e "/var/service/${2:-$1}" ] || as_root ln -s "/etc/sv/${2:-$1}" /var/service/; } ;;
+        *) false ;;
+    esac || warn "Could not enable the $1 service ($INIT)."
+}
+
+enable_system_services() {
+    [ "$INIT" = systemd ] || svc_enable dbus
+    svc_enable NetworkManager
+    case "$INIT" in
+        systemd) svc_enable bluetooth ;;
+        openrc) svc_enable bluetooth ;;
+        runit) svc_enable bluetoothd ;;
+    esac
+    # No logind: Sway gets the seat from seatd, open to the seat group.
+    if [ "$INIT" != systemd ] && command -v seatd >/dev/null 2>&1; then
+        svc_enable seatd
+        for group in _seatd seat video; do
+            getent group "$group" >/dev/null 2>&1 && as_root usermod -aG "$group" "$(id -un)" || true
+        done
+    fi
+}
 
 enable_music() {
-    has_systemd || { warn "No systemd: start mpd yourself (mpd ~/.config/mpd/mpd.conf)."; return 0; }
+    has_systemd || return 0  # session-services starts mpd under Sway
     # mpd runs per user (~/.config/mpd/mpd.conf), so turn off the system-wide units.
     as_root systemctl disable --now mpd.service mpd.socket >/dev/null 2>&1 || true
     systemctl --user enable mpd.service mpDris2.service music-watch.service >/dev/null 2>&1 ||
@@ -423,7 +531,7 @@ enable_music() {
 
 enable_ssh_agent() {
     # Sway runs ssh-add against $XDG_RUNTIME_DIR/openssh_agent at login.
-    has_systemd || { warn "No systemd: ssh-agent.socket not enabled."; return 0; }
+    has_systemd || return 0  # session-services starts ssh-agent under Sway
     systemctl --user enable ssh-agent.socket >/dev/null 2>&1 ||
         warn "Could not enable ssh-agent.socket. Run after login: systemctl --user enable --now ssh-agent.socket"
 }
@@ -433,8 +541,8 @@ install_killswitch() {
     # through the local proxy (127.0.0.1:10808). Remove: sudo systemctl disable --now claude-killswitch
     src="$HOME/packages"
     [ -f "$src/claude-killswitch.nft" ] || return 0
-    has_systemd || return 0
-    if [ ! -x /usr/sbin/nft ]; then
+    nft=$(command -v nft || printf /usr/sbin/nft)
+    if [ ! -x "$nft" ]; then
         warn "nft not found; skipping the Claude killswitch."
         return 0
     fi
@@ -444,10 +552,26 @@ install_killswitch() {
     {
         as_root install -d -m 755 /etc/nftables.d &&
         as_root install -m 644 "$tmp/claude-killswitch.nft" /etc/nftables.d/claude-killswitch.nft &&
-        as_root install -m 644 "$src/claude-killswitch.service" /etc/systemd/system/claude-killswitch.service &&
-        as_root systemctl daemon-reload &&
-        as_root systemctl enable --now claude-killswitch.service
-    } || warn "Could not install the Claude killswitch."
+        case "$INIT" in
+            systemd)
+                as_root install -m 644 "$src/claude-killswitch.service" /etc/systemd/system/claude-killswitch.service &&
+                as_root systemctl daemon-reload &&
+                as_root systemctl enable --now claude-killswitch.service ;;
+            openrc)
+                # The "local" service runs /etc/local.d/*.start at boot.
+                printf '#!/bin/sh\n%s -f /etc/nftables.d/claude-killswitch.nft\n' "$nft" >"$tmp/ks.start" &&
+                as_root install -m 755 "$tmp/ks.start" /etc/local.d/claude-killswitch.start &&
+                as_root rc-update add local default >/dev/null &&
+                as_root "$nft" -f /etc/nftables.d/claude-killswitch.nft ;;
+            runit)
+                # Void runs /etc/rc.local at the end of boot.
+                line="$nft -f /etc/nftables.d/claude-killswitch.nft"
+                { grep -qxF "$line" /etc/rc.local 2>/dev/null ||
+                    printf '%s\n' "$line" | as_root tee -a /etc/rc.local >/dev/null; } &&
+                as_root "$nft" -f /etc/nftables.d/claude-killswitch.nft ;;
+            *) false ;;
+        esac
+    } || warn "Could not install the Claude killswitch ($INIT)."
 }
 
 link_fd() {
@@ -468,6 +592,7 @@ install_killswitch
 install_yazi
 install_neovim_plugins
 if [ "$PROFILE" = desktop ]; then
+    enable_system_services
     install_fonts
     enable_music
     install_tui_tools

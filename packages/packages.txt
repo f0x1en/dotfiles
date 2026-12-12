@@ -1,26 +1,28 @@
 # Packages for install.sh, one per line: the Debian/Ubuntu name first, then the
-# name on other distros when it differs: arch=NAME fedora=NAME gentoo=CATEGORY/NAME.
-# A comma installs several packages; "-" skips the line on that distro (not
-# needed there, or only in the AUR / RPM Fusion / GURU). Gentoo always takes a
-# full atom, because many bare names are ambiguous there.
+# name on other distros when it differs: arch= fedora= suse= gentoo= void= alpine=
+# (debian= overrides the first column). Gentoo always takes a full CATEGORY/NAME,
+# because many bare names are ambiguous there.
+# A comma installs several packages; "-" skips the line on that distro.
+# Extra repos: aur:NAME (Arch, built with makepkg), guru:CATEGORY/NAME (Gentoo
+# GURU overlay), copr:OWNER/PROJECT:NAME (Fedora COPR), NAME@testing (Alpine testing).
 # [cli] is installed everywhere; [desktop] is skipped by `install.sh --cli`.
 # Unknown names are skipped with a warning, so one wrong name never stops the install.
 
 [cli]
 # Base utilities used by the installer and shell
 git                             gentoo=dev-vcs/git
-gh                              arch=github-cli gentoo=dev-util/github-cli
-git-delta                       gentoo=dev-util/git-delta
+gh                              arch=github-cli gentoo=dev-util/github-cli void=github-cli alpine=github-cli
+git-delta                       gentoo=dev-util/git-delta void=delta alpine=delta
 curl                            gentoo=net-misc/curl
 ca-certificates                 gentoo=app-misc/ca-certificates
 unzip                           gentoo=app-arch/unzip
-build-essential                 arch=base-devel fedora=gcc,gcc-c++,make gentoo=-
+build-essential                 arch=base-devel fedora=gcc,gcc-c++,make suse=gcc,gcc-c++,make gentoo=- void=base-devel alpine=build-base
 less                            gentoo=sys-apps/less
-ncurses-term                    arch=- gentoo=-
+ncurses-term                    arch=- suse=terminfo gentoo=- alpine=ncurses-terminfo
 iproute2                        fedora=iproute gentoo=sys-apps/iproute2
-openssh-client                  arch=openssh fedora=openssh-clients gentoo=net-misc/openssh
+openssh-client                  arch=openssh fedora=openssh-clients suse=openssh-clients gentoo=net-misc/openssh void=openssh
 nftables                        gentoo=net-firewall/nftables
-python3                         arch=python gentoo=-
+python3                         arch=python suse=python313 gentoo=-
 
 # Shell and terminal tools
 zsh                             gentoo=app-shells/zsh
@@ -31,128 +33,131 @@ zoxide                          gentoo=app-shells/zoxide
 atuin                           gentoo=app-shells/atuin
 jq                              gentoo=app-misc/jq
 ripgrep                         gentoo=sys-apps/ripgrep
-fd-find                         arch=fd gentoo=sys-apps/fd
-tree-sitter-cli                 gentoo=dev-util/tree-sitter-cli
-yazi                            fedora=- gentoo=-
+fd-find                         arch=fd suse=fd gentoo=sys-apps/fd void=fd alpine=fd
+tree-sitter-cli                 suse=tree-sitter gentoo=dev-util/tree-sitter-cli
+yazi                            fedora=copr:lihaohong/yazi:yazi gentoo=guru:app-misc/yazi
 7zip                            gentoo=app-arch/7zip
 btop                            gentoo=sys-process/btop
-tealdeer                        fedora=- gentoo=-
+tealdeer                        fedora=- gentoo=guru:app-misc/tealdeer alpine=tealdeer@testing
 aria2                           gentoo=net-misc/aria2
-sqlite3                         arch=sqlite fedora=sqlite gentoo=dev-db/sqlite
+sqlite3                         arch=sqlite fedora=sqlite gentoo=dev-db/sqlite void=sqlite alpine=sqlite
 
 [desktop]
+# Seat access for Sway where there is no systemd-logind
+seatd                           debian=- arch=- fedora=- suse=- gentoo=-
+
 # Desktop helpers
 xdg-utils                       gentoo=x11-misc/xdg-utils
 desktop-file-utils              gentoo=dev-util/desktop-file-utils
 shared-mime-info                gentoo=x11-misc/shared-mime-info
 zenity                          gentoo=gnome-extra/zenity
 pulseaudio-utils                arch=libpulse gentoo=media-libs/libpulse
-libglib2.0-bin                  arch=glib2 fedora=glib2 gentoo=dev-libs/glib
-dconf-gsettings-backend         arch=dconf fedora=dconf gentoo=gnome-base/dconf
+libglib2.0-bin                  arch=glib2 fedora=glib2 suse=glib2-tools gentoo=dev-libs/glib void=glib alpine=glib
+dconf-gsettings-backend         arch=dconf fedora=dconf suse=dconf gentoo=gnome-base/dconf void=dconf alpine=dconf
 
 # Sway desktop
 sway                            gentoo=gui-wm/sway
 swaybg                          gentoo=gui-apps/swaybg
 swayidle                        gentoo=gui-apps/swayidle
 swaylock                        gentoo=gui-apps/swaylock
-waybar                          gentoo=gui-apps/waybar
+waybar                          gentoo=gui-apps/waybar void=Waybar
 kanshi                          gentoo=gui-apps/kanshi
-fuzzel                          gentoo=-
+fuzzel                          gentoo=guru:gui-apps/fuzzel
 kitty                           gentoo=x11-terms/kitty
-mako-notifier                   arch=mako fedora=mako gentoo=gui-apps/mako
-libnotify-bin                   arch=libnotify fedora=libnotify gentoo=x11-libs/libnotify
-wob                             gentoo=-
-xwayland                        arch=xorg-xwayland fedora=xorg-x11-server-Xwayland gentoo=x11-base/xwayland
-polkitd                         arch=polkit fedora=polkit gentoo=sys-auth/polkit
-lxpolkit                        arch=lxsession gentoo=lxde-base/lxsession
+mako-notifier                   arch=mako fedora=mako suse=mako gentoo=gui-apps/mako void=mako alpine=mako
+libnotify-bin                   arch=libnotify fedora=libnotify suse=libnotify-tools gentoo=x11-libs/libnotify void=libnotify alpine=libnotify
+wob                             gentoo=guru:gui-apps/wob
+xwayland                        arch=xorg-xwayland fedora=xorg-x11-server-Xwayland gentoo=x11-base/xwayland void=xorg-server-xwayland
+polkitd                         arch=polkit fedora=polkit suse=polkit gentoo=sys-auth/polkit void=polkit alpine=polkit
+lxpolkit                        arch=lxsession suse=lxqt-policykit gentoo=lxde-base/lxsession void=lxsession alpine=lxqt-policykit
 udiskie                         gentoo=sys-fs/udiskie
 greetd                          gentoo=gui-libs/greetd
-tuigreet                        arch=greetd-tuigreet gentoo=gui-apps/tuigreet
-libpam-systemd                  arch=- fedora=- gentoo=-
+tuigreet                        arch=greetd-tuigreet gentoo=gui-apps/tuigreet alpine=greetd-tuigreet
+libpam-systemd                  arch=- fedora=- suse=- gentoo=- void=- alpine=-
 xdg-desktop-portal-wlr          gentoo=gui-libs/xdg-desktop-portal-wlr
 
 # Files and media
 ffmpeg                          fedora=ffmpeg-free gentoo=media-video/ffmpeg
-poppler-utils                   arch=poppler gentoo=app-text/poppler
+poppler-utils                   arch=poppler suse=poppler-tools gentoo=app-text/poppler
 zathura                         gentoo=app-text/zathura
-zathura-pdf-poppler             gentoo=app-text/zathura-pdf-poppler
+zathura-pdf-poppler             suse=zathura-plugin-pdf-poppler gentoo=app-text/zathura-pdf-poppler
 mpv                             gentoo=media-video/mpv
 mpd                             gentoo=media-sound/mpd
-mpc                             gentoo=media-sound/mpc
-mpdris2                         arch=- gentoo=-
+mpc                             suse=mpclient gentoo=media-sound/mpc
+mpdris2                         arch=aur:mpdris2 gentoo=- void=mpDris2 alpine=mpdris2@testing
 imv                             gentoo=media-gfx/imv
 playerctl                       gentoo=media-sound/playerctl
 mousepad                        gentoo=app-editors/mousepad
 
 # Wayland utilities
 wl-clipboard                    gentoo=gui-apps/wl-clipboard
-cliphist                        gentoo=-
+cliphist                        gentoo=guru:app-misc/cliphist alpine=cliphist@testing
 grim                            gentoo=gui-apps/grim
 slurp                           gentoo=gui-apps/slurp
-wlrctl                          arch=- gentoo=-
-brightnessctl                   gentoo=-
+wlrctl                          arch=aur:wlrctl gentoo=-
+brightnessctl                   gentoo=guru:app-misc/brightnessctl
 
 # Audio
 pipewire                        gentoo=media-video/pipewire
-pipewire-audio                  fedora=pipewire-pulseaudio gentoo=-
+pipewire-audio                  fedora=pipewire-pulseaudio suse=pipewire-pulseaudio gentoo=- void=- alpine=pipewire-pulse
 wireplumber                     gentoo=media-video/wireplumber
 
 # Rust toolchain + build deps for: cargo install wiremix (and rtk)
 cargo                           arch=rust gentoo=dev-lang/rust-bin
-rust-clippy                     arch=- fedora=clippy gentoo=-
-rustfmt                         arch=- gentoo=-
-pkg-config                      arch=pkgconf fedora=pkgconf-pkg-config gentoo=dev-util/pkgconf
+rust-clippy                     arch=- fedora=clippy suse=- gentoo=- void=-
+rustfmt                         arch=- suse=- gentoo=- void=-
+pkg-config                      arch=pkgconf fedora=pkgconf-pkg-config suse=pkgconf-pkg-config gentoo=dev-util/pkgconf alpine=pkgconf
 clang                           gentoo=llvm-core/clang
-libpipewire-0.3-dev             arch=- fedora=pipewire-devel gentoo=-
-libclang-dev                    arch=- fedora=clang-devel gentoo=-
-libdbus-1-dev                   arch=- fedora=dbus-devel gentoo=-
+libpipewire-0.3-dev             arch=- fedora=pipewire-devel suse=pipewire-devel gentoo=- void=pipewire-devel alpine=pipewire-dev
+libclang-dev                    arch=- fedora=clang-devel suse=clang-devel gentoo=- void=clang-tools-extra alpine=clang-dev
+libdbus-1-dev                   arch=- fedora=dbus-devel suse=dbus-1-devel gentoo=- void=dbus-devel alpine=dbus-dev
 
 # Connectivity
-network-manager                 arch=networkmanager fedora=NetworkManager gentoo=net-misc/networkmanager
+network-manager                 arch=networkmanager fedora=NetworkManager suse=NetworkManager gentoo=net-misc/networkmanager void=NetworkManager alpine=networkmanager
 bluez                           gentoo=net-wireless/bluez
 
 # Browser
 firefox-esr                     arch=firefox fedora=firefox gentoo=www-client/firefox-bin
 
 # Android / phone helpers
-scrcpy                          fedora=- gentoo=app-mobilephone/scrcpy
-adb                             arch=android-tools fedora=android-tools gentoo=dev-util/android-tools
+scrcpy                          fedora=copr:zeno/scrcpy:scrcpy gentoo=app-mobilephone/scrcpy
+adb                             arch=android-tools fedora=android-tools suse=android-tools gentoo=dev-util/android-tools void=android-tools alpine=android-tools
 
 # Document toolchain used by mdpdf and pdfmd
-pandoc                          arch=pandoc-cli fedora=pandoc-cli gentoo=app-text/pandoc-bin
-texlive-xetex                   gentoo=dev-texlive/texlive-xetex
-texlive-lang-arabic             arch=texlive-langarabic fedora=texlive-arabxetex gentoo=dev-texlive/texlive-langarabic
-fonts-hosny-amiri               arch=- fedora=amiri-fonts gentoo=-
-ocrmypdf                        arch=- gentoo=-
-tesseract-ocr-fas               arch=tesseract-data-fas fedora=tesseract-langpack-fas gentoo=-
+pandoc                          arch=pandoc-cli fedora=pandoc-cli suse=pandoc-cli gentoo=app-text/pandoc-bin
+texlive-xetex                   gentoo=dev-texlive/texlive-xetex void=texlive
+texlive-lang-arabic             arch=texlive-langarabic fedora=texlive-arabxetex suse=texlive-arabxetex gentoo=dev-texlive/texlive-langarabic void=- alpine=texmf-dist-langarabic
+fonts-hosny-amiri               arch=aur:ttf-amiri fedora=amiri-fonts suse=arabic-amiri-fonts gentoo=- void=amiri-font alpine=-
+ocrmypdf                        arch=aur:ocrmypdf suse=python313-ocrmypdf gentoo=- void=python3-ocrmypdf
+tesseract-ocr-fas               arch=tesseract-data-fas fedora=tesseract-langpack-fas suse=tesseract-ocr-traineddata-fas gentoo=- alpine=-
 
 # RISC-V helpers used by rv
-gcc-riscv64-linux-gnu           arch=riscv64-linux-gnu-gcc gentoo=-
-qemu-user                       arch=qemu-user gentoo=app-emulation/qemu
+gcc-riscv64-linux-gnu           arch=riscv64-linux-gnu-gcc suse=cross-riscv64-gcc14 gentoo=- void=cross-riscv64-linux-gnu alpine=-
+qemu-user                       arch=qemu-user suse=qemu-linux-user gentoo=app-emulation/qemu alpine=qemu-riscv64
 
 # Theme: GTK, icons, cursor
-gnome-themes-extra              fedora=- gentoo=x11-themes/gnome-themes-standard
+gnome-themes-extra              fedora=- suse=gtk2-metatheme-adwaita gentoo=x11-themes/gnome-themes-standard alpine=-
 papirus-icon-theme              gentoo=x11-themes/papirus-icon-theme
 adwaita-icon-theme              gentoo=x11-themes/adwaita-icon-theme
 
 # Fonts
 fontconfig                      gentoo=media-libs/fontconfig
-fonts-inter                     arch=inter-font fedora=rsms-inter-fonts gentoo=-
-fonts-jetbrains-mono            arch=ttf-jetbrains-mono fedora=jetbrains-mono-fonts gentoo=media-fonts/jetbrains-mono
-fonts-vazirmatn                 arch=- fedora=vazirmatn-fonts gentoo=-
-fonts-noto-core                 arch=noto-fonts fedora=google-noto-sans-fonts gentoo=media-fonts/noto
-fonts-noto-color-emoji          arch=noto-fonts-emoji fedora=google-noto-color-emoji-fonts gentoo=media-fonts/noto-emoji
+fonts-inter                     arch=inter-font fedora=rsms-inter-fonts suse=inter-fonts gentoo=guru:media-fonts/inter void=font-inter alpine=font-inter
+fonts-jetbrains-mono            arch=ttf-jetbrains-mono fedora=jetbrains-mono-fonts suse=jetbrains-mono-fonts gentoo=media-fonts/jetbrains-mono void=- alpine=font-jetbrains-mono
+fonts-vazirmatn                 arch=aur:vazirmatn-fonts fedora=vazirmatn-fonts suse=- gentoo=- void=font-vazirmatn alpine=-
+fonts-noto-core                 arch=noto-fonts fedora=google-noto-sans-fonts suse=google-noto-sans-fonts gentoo=media-fonts/noto void=noto-fonts-ttf alpine=font-noto
+fonts-noto-color-emoji          arch=noto-fonts-emoji fedora=google-noto-color-emoji-fonts suse=google-noto-coloremoji-fonts gentoo=media-fonts/noto-emoji void=noto-fonts-emoji alpine=font-noto-emoji
 
 # Computer vision (ocv project): GPU/iGPU compute, video decode, camera tools
-intel-opencl-icd                arch=intel-compute-runtime fedora=intel-compute-runtime gentoo=dev-libs/intel-compute-runtime
-intel-media-va-driver-non-free  arch=intel-media-driver fedora=- gentoo=-
-vainfo                          arch=libva-utils fedora=libva-utils gentoo=media-video/libva-utils
-clinfo                          gentoo=dev-util/clinfo
-nvtop                           gentoo=sys-process/nvtop
-v4l-utils                       gentoo=-
+intel-opencl-icd                arch=intel-compute-runtime fedora=intel-compute-runtime suse=intel-opencl gentoo=dev-libs/intel-compute-runtime void=- alpine=intel-compute-runtime
+intel-media-va-driver-non-free  arch=intel-media-driver fedora=libva-intel-media-driver suse=intel-media-driver gentoo=media-libs/libva-intel-media-driver void=intel-media-driver alpine=intel-media-driver
+vainfo                          arch=libva-utils fedora=libva-utils suse=libva-utils gentoo=media-video/libva-utils void=libva-utils alpine=libva-utils
+clinfo                          gentoo=dev-util/clinfo alpine=clinfo@testing
+nvtop                           gentoo=sys-process/nvtop alpine=nvtop@testing
+v4l-utils                       gentoo=media-libs/libv4l
 guvcview                        gentoo=media-video/guvcview
 tesseract-ocr                   arch=tesseract fedora=tesseract gentoo=app-text/tesseract
-tesseract-ocr-eng               arch=tesseract-data-eng fedora=tesseract-langpack-eng gentoo=-
-tesseract-ocr-ara               arch=tesseract-data-ara fedora=tesseract-langpack-ara gentoo=-
-v4l2loopback-dkms               arch=- fedora=- gentoo=media-video/v4l2loopback
-v4l2loopback-utils              arch=- fedora=- gentoo=-
+tesseract-ocr-eng               arch=tesseract-data-eng fedora=tesseract-langpack-eng suse=tesseract-ocr-traineddata-eng gentoo=- alpine=tesseract-ocr-data-eng
+tesseract-ocr-ara               arch=tesseract-data-ara fedora=tesseract-langpack-ara suse=tesseract-ocr-traineddata-ara gentoo=- alpine=tesseract-ocr-data-ara
+v4l2loopback-dkms               arch=- fedora=- suse=v4l2loopback-kmp-default gentoo=media-video/v4l2loopback void=v4l2loopback alpine=-
+v4l2loopback-utils              arch=- fedora=- gentoo=- void=- alpine=-
