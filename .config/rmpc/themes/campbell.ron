@@ -80,7 +80,7 @@
         ),
         (
             prop: (kind: Property(Title),
-                default: (kind: Text("Unknown"))
+                default: (kind: Property(Filename))
             ),
             label_prop: (kind: Text("Title")),
             width: "35%",
@@ -184,7 +184,7 @@
         "title": Pane(Property(
             content: [
                 (kind: Property(Song(Title)), style: (modifiers: "Bold"),
-                    default: (kind: Text("No Song"), style: (modifiers: "Bold"))),
+                    default: (kind: Property(Song(Filename)), style: (modifiers: "Bold"))),
             ], align: Center, scroll_speed: 1
         )),
         "volume": Split(
