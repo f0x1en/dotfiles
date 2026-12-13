@@ -1,17 +1,15 @@
 #!/bin/sh
 # display-mode (mod+Shift+o): display menu, like Windows Win+P. Picks a kanshi profile while the external
-# monitor is plugged in. "Extend" uses the `both` profile and saves the laptop
-# side in the kanshi config, so the next plug-in uses it too.
+# monitor is plugged in. "left"/"right" use the `both` profile and save the external
+# monitor's side in the kanshi config, so the next plug-in uses it too.
 # Pressing mod+Shift+o again while the menu is open moves the highlight to the next entry.
 
 conf=~/.config/kanshi/config
 state=${XDG_RUNTIME_DIR:-/tmp}/display-mode.index
-entries='External only
-Laptop only
-Left: laptop left of monitor
-Right: laptop right of monitor
-Above: laptop above monitor
-Below: laptop below monitor'
+entries='external
+internal
+left
+right'
 count=$(printf '%s\n' "$entries" | wc -l)
 
 # Menu already open: reopen it with the next entry highlighted.
@@ -20,11 +18,11 @@ if pkill -x -f 'fuzzel --dmenu --prompt=Display: .*'; then
     index=$(( ($(cat "$state" 2>/dev/null || echo 0) + 1) % count ))
 else
     current=$(kanshictl status | sed -n 's/^Current profile: //p')
-    side=$(sed -n 's/^# laptop side: //p' "$conf")
+    side=$(sed -n 's/^# external side: //p' "$conf")
     case "$current" in
         external) index=0 ;;
         internal) index=1 ;;
-        both) case "$side" in left) index=2 ;; right) index=3 ;; above) index=4 ;; *) index=5 ;; esac ;;
+        both) case "$side" in left) index=2 ;; *) index=3 ;; esac ;;
         *) notify-send -t 2000 Display 'No external monitor'; exit 0 ;;
     esac
 fi
@@ -34,17 +32,15 @@ choice=$(printf '%s\n' "$entries" |
     fuzzel --dmenu --prompt='Display: ' --select-index="$index")
 
 case "$choice" in
-    'External only') kanshictl switch external ;;
-    'Laptop only') kanshictl switch internal ;;
-    Left:*|Right:*|Above:*|Below:*)
-        # Both screens are 1920x1080; positions stay non-negative.
+    external) kanshictl switch external ;;
+    internal) kanshictl switch internal ;;
+    left|right)
+        # left/right is the external monitor's side. Both screens are 1920x1080.
         case "$choice" in
-            Left:*)  side=left;  ext=1920,0; lap=0,0 ;;
-            Right:*) side=right; ext=0,0;    lap=1920,0 ;;
-            Above:*) side=above; ext=0,1080; lap=0,0 ;;
-            Below:*) side=below; ext=0,0;    lap=0,1080 ;;
+            left)  ext=0,0;    lap=1920,0 ;;
+            right) ext=1920,0; lap=0,0 ;;
         esac
-        sed -i -e "s/^# laptop side: .*/# laptop side: $side/" \
+        sed -i -e "s/^# external side: .*/# external side: $choice/" \
             -e "s/\(output HDMI-A-1 enable mode 1920x1080@60Hz position \).*/\1$ext/" \
             -e "s/\(output eDP-1 enable position \).*/\1$lap/" "$conf"
         kanshictl reload

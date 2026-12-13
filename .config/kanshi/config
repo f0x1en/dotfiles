@@ -12,7 +12,7 @@ profile external {
 
 # External + internal. $mod+Shift+o opens the display menu
 # (sway/scripts/display-mode), which switches profiles and rewrites the side below.
-# laptop side: left
+# external side: right
 profile both {
     output HDMI-A-1 enable mode 1920x1080@60Hz position 1920,0
     output eDP-1 enable position 0,0
