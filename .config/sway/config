@@ -2,7 +2,7 @@
 
 set $mod Mod4
 set $term kitty
-set $menu fuzzel
+set $menu fuzzel --launch-prefix=$HOME/.config/sway/scripts/launch-here
 set $browser firefox-esr
 
 ### Appearance

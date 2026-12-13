@@ -1,0 +1,22 @@
+#!/bin/sh
+# launch-here: fuzzel --launch-prefix. Starts the app, then for 2 minutes moves every new
+# window of its process tree to the workspace that was focused at launch (slow apps like Steam).
+# shortcut: apps started through D-Bus or an already running instance are not children, so not moved.
+ws=$(swaymsg -t get_workspaces | jq -r '.[] | select(.focused) | .name')
+"$@" &
+root=$!
+
+ours() {
+	p=$1
+	while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+		[ "$p" = "$root" ] && return 0
+		p=$(ps -o ppid= -p "$p" | tr -d ' ')
+	done
+	return 1
+}
+
+timeout 120 swaymsg -t subscribe -m '["window"]' |
+	jq --unbuffered -r 'select(.change == "new") | "\(.container.id) \(.container.pid)"' |
+	while read -r id pid; do
+		ours "$pid" && swaymsg "[con_id=$id] move container to workspace \"$ws\"" >/dev/null
+	done
