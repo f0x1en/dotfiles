@@ -3,19 +3,19 @@ profile laptop {
     output eDP-1 enable
 }
 
-# External + internal (default when the external monitor is connected: kanshi
-# uses the first matching profile). $mod+Shift+o opens the display menu
+# External only (default when the external monitor is connected: kanshi
+# uses the first matching profile)
+profile external {
+    output HDMI-A-1 enable mode 1920x1080@60Hz
+    output eDP-1 disable
+}
+
+# External + internal. $mod+Shift+o opens the display menu
 # (sway/scripts/display-mode), which switches profiles and rewrites the side below.
 # laptop side: left
 profile both {
     output HDMI-A-1 enable mode 1920x1080@60Hz position 1920,0
     output eDP-1 enable position 0,0
-}
-
-# External only
-profile external {
-    output HDMI-A-1 enable mode 1920x1080@60Hz
-    output eDP-1 disable
 }
 
 # Internal only, external plugged in
