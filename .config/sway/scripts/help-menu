@@ -49,7 +49,7 @@ cat <<'HELP' | less -R
 
  SYSTEM
   Super + Escape         Lock screen
-  Super + Print          Screenshot region to clipboard
+  Super + Print          Screenshot region, draw, Ctrl+C copies
   Super + Ctrl + Print   Screenshot region to file
   Super + Shift + Print  Screenshot screen to file
   Super + Shift + p      Power menu

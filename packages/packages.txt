@@ -96,6 +96,7 @@ wl-clipboard                    gentoo=gui-apps/wl-clipboard
 cliphist                        gentoo=guru:app-misc/cliphist
 grim                            gentoo=gui-apps/grim
 slurp                           gentoo=gui-apps/slurp
+swappy                          gentoo=gui-apps/swappy
 wlrctl                          arch=aur:wlrctl gentoo=-
 brightnessctl                   gentoo=guru:app-misc/brightnessctl
 

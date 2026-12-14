@@ -121,8 +121,8 @@ bindsym --to-code $mod+F4 exec ~/.config/sway/scripts/osd mic-mute
 bindsym --to-code $mod+F5 exec ~/.config/sway/scripts/osd bright-down
 bindsym --to-code $mod+F6 exec ~/.config/sway/scripts/osd bright-up
 
-# Screenshot selected region and copy it to clipboard
-bindsym --to-code $mod+Print exec grim -g "$(slurp)" - | wl-copy
+# Screenshot selected region, draw on it in swappy, Ctrl+C copies to clipboard
+bindsym --to-code $mod+Print exec grim -g "$(slurp)" - | swappy -f -
 # Screenshot full screen / selected region to ~/Pictures/screenshots
 bindsym --to-code $mod+Shift+Print exec sh -c 'mkdir -p ~/Pictures/screenshots && f=~/Pictures/screenshots/$(date +%F_%H-%M-%S).png && grim "$f" && notify-send -t 2000 Screenshot "$f"'
 bindsym --to-code $mod+Ctrl+Print exec sh -c 'mkdir -p ~/Pictures/screenshots && f=~/Pictures/screenshots/$(date +%F_%H-%M-%S).png && grim -g "$(slurp)" "$f" && notify-send -t 2000 Screenshot "$f"'

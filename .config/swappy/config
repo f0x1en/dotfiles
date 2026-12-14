@@ -1,0 +1,8 @@
+[Default]
+# Ctrl+C copies and closes the window; Ctrl+S saves to save_dir
+save_dir=$HOME/Pictures/screenshots
+save_filename_format=%Y-%m-%d_%H-%M-%S.png
+early_exit=true
+paint_mode=brush
+line_size=4
+text_size=20
