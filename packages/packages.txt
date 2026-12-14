@@ -86,7 +86,7 @@ zathura-pdf-poppler             suse=zathura-plugin-pdf-poppler gentoo=app-text/
 mpv                             gentoo=media-video/mpv
 mpd                             gentoo=media-sound/mpd
 mpc                             suse=mpclient gentoo=media-sound/mpc
-mpdris2                         arch=aur:mpdris2 gentoo=- void=mpDris2
+mpdris2                         arch=aur:mpdris2 suse=mpDris2 gentoo=- void=mpDris2
 imv                             gentoo=media-gfx/imv
 playerctl                       gentoo=media-sound/playerctl
 mousepad                        gentoo=app-editors/mousepad

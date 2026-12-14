@@ -13,6 +13,8 @@ for arg in "$@"; do
         *) printf 'error: unknown option: %s\n' "$arg" >&2; exit 1 ;;
     esac
 done
+# Dry run: only the package list goes to stdout (fd 3), all progress to stderr.
+[ "$DRY_RUN" -eq 1 ] && exec 3>&1 1>&2
 
 REPO_URL="${DOTFILES_REPO_URL:-https://github.com/f0x1en/dotfiles.git}"
 CFG="${DOTFILES_GIT_DIR:-$HOME/.cfg}"
@@ -30,7 +32,7 @@ if [ "$PROXY" != none ] && command -v curl >/dev/null 2>&1 &&
     # sudo drops the proxy variables, so hand the proxy to apt explicitly.
     APT_OPTS="-o Acquire::http::Proxy=$PROXY -o Acquire::https::Proxy=$PROXY"
 elif [ "$PROXY" != none ]; then
-    printf 'warning: proxy %s did not answer; downloading directly.\n' "$PROXY" >&2
+    printf 'No proxy at %s; downloading directly.\n' "$PROXY" >&2
 fi
 APT_OPTS="${APT_OPTS:-}"
 
@@ -129,7 +131,8 @@ case "$FAMILY" in
         ;;
     suse)
         pkg_refresh() { as_root zypper --non-interactive refresh; }
-        pkg_known() { zypper -q search -x "$1" >/dev/null 2>&1; }
+        # -C: zypper matches names case-insensitively, but install wants the exact case.
+        pkg_known() { zypper -q search -x -C "$1" >/dev/null 2>&1; }
         pkg_install() { as_root zypper --non-interactive install --no-recommends "$@"; }
         ;;
     void)
@@ -214,8 +217,7 @@ while IFS= read -r package; do
 done <"$tmp/repo.txt"
 
 if [ "$DRY_RUN" -eq 1 ]; then
-    printf '%s\n' "$@"
-    sed 's/^/aur:/' "$tmp/aur.txt"
+    { printf '%s\n' "$@"; sed 's/^/aur:/' "$tmp/aur.txt"; } >&3
     [ -n "$warnings" ] && printf '\nSkipped:%s\n' "$warnings" >&2
     exit 0
 fi
