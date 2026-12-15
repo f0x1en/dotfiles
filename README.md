@@ -271,7 +271,7 @@ Some tools used by the configuration are not packaged in Debian:
 cargo install wiremix bluetui wlctl
 
 # Optional personal tools referenced by shell helpers and configs
-# uv, opencode, reels, omniroute, tele, tgcli, hermes
+# uv, opencode, reels, omniroute, hermes
 ```
 
 Other manual steps:

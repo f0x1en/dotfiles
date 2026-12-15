@@ -23,7 +23,7 @@ cat <<'HELP' | less -R
   Super + Return         Terminal
   Super + w              Browser
   Super + e              Files (yazi)
-  Super + t              Telegram (tele)
+  Super + t              Telegram
   Super + x              Run a command
   Super + /              This help menu
   Super + d              App launcher

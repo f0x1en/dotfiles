@@ -97,8 +97,8 @@ bindsym --to-code $mod+F9 exec mpc -q next
 bindsym --to-code $mod+F10 exec ~/.local/bin/music shuffle
 # Files (yazi)
 bindsym --to-code $mod+e exec kitty --title files yazi
-# Telegram (tele)
-bindsym --to-code $mod+t exec kitty --title tele tele
+# Telegram
+bindsym --to-code $mod+t exec telegram-desktop
 # Toggle status bar (waybar hides on SIGUSR1)
 bindsym --to-code $mod+Ctrl+b exec pkill -SIGUSR1 -x waybar
 # Clipboard
