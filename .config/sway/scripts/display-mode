@@ -6,6 +6,22 @@
 
 conf=~/.config/kanshi/config
 state=${XDG_RUNTIME_DIR:-/tmp}/display-mode.index
+saved=${XDG_STATE_HOME:-$HOME/.local/state}/display-mode.profile
+
+# `display-mode restore` (sway exec_always): a sway reload restarts kanshi, which applies
+# its first matching profile. Wait for that, then switch back to the last menu choice.
+if [ "$1" = restore ]; then
+    want=$(cat "$saved" 2>/dev/null) || exit 0
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        current=$(kanshictl status 2>/dev/null | sed -n 's/^Current profile: //p')
+        # "(none)" means kanshi has not applied a profile yet.
+        [ -n "$current" ] && [ "$current" != '(none)' ] && break
+        sleep 0.5
+    done
+    # Fails harmlessly when the saved profile does not match the plugged-in monitors.
+    [ -n "$current" ] && [ "$current" != "$want" ] && kanshictl switch "$want" 2>/dev/null
+    exit 0
+fi
 entries='external
 internal
 left
@@ -49,5 +65,8 @@ case "$choice" in
         ;;
     *) exit 0 ;;
 esac
+
+case "$choice" in left|right) profile=both ;; *) profile=$choice ;; esac
+mkdir -p "${saved%/*}" && echo "$profile" > "$saved"
 
 notify-send -t 2000 Display "$choice"

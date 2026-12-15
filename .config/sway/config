@@ -37,7 +37,8 @@ client.background        #141414
 # Declare environment
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
 # Monitor
-exec_always sh -c 'pkill -x kanshi 2>/dev/null; exec kanshi'
+# display-mode restore: switch back to the last menu choice, which kanshi forgets on restart
+exec_always sh -c 'pkill -x kanshi 2>/dev/null; kanshi & ~/.config/sway/scripts/display-mode restore; wait'
 # Status bar
 exec_always sh -c 'pkill -x waybar 2>/dev/null; exec waybar'
 # Notifications
