@@ -57,7 +57,7 @@
     },
     "sway/workspaces": {
         "disable-scroll": true,
-        "all-outputs": false,
+        "all-outputs": true,
         "format": "{name} <span size='large'>{windows}</span>",
         "format-window-separator": " ",
         "window-rewrite-default": "",
