@@ -13,7 +13,8 @@ set $browser firefox-esr
 font pango:JetBrainsMono Nerd Font 10
 
 # Slightly lighter than the windows so the gaps read as depth
-output * bg ~/.config/sway/wallpapers/gradient.png fill #141414
+output * bg #141414 solid_color
+exec_always sh -c 'pkill -x wall-rotate 2>/dev/null; exec ~/.config/sway/scripts/wall-rotate'
 seat * xcursor_theme Adwaita 24
 exec_always ~/.config/sway/scripts/gtk-theme
 
