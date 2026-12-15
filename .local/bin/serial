@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Browse an HTTP index (DonyayeSerial by default), pick files with fzf, download with aria2c.
+
+serial            start at the DonyayeSerial root
+serial <url>      start at a folder link (from the Telegram bot)
+Keys: type to search, Enter open folder / download, Tab mark, ctrl-a mark all, Esc quit.
+"""
+import html, os, re, subprocess, sys, urllib.parse, urllib.request
+
+ROOT = "https://dls2.karyaabi-archivemarkazi.top/DonyayeSerial/"
+DEFAULT_DIR = os.path.expanduser("~/Videos")
+# direct connection: no proxy, ignore *_proxy env vars
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+DIRECT_ENV = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
+ROW = re.compile(r'<a href="([^"]+)".*?<td class="s">\s*(?:<code>)?\s*([^<\s]*)', re.S)
+
+
+def parse(page):
+    """Return [(name, size)] for entries inside this folder; names end in / for folders."""
+    out = []
+    for href, size in ROW.findall(page):
+        href = html.unescape(href)
+        if href.startswith(("/", "../", "?", "#")) or "://" in href:
+            continue
+        out.append((href, size if size != "-" else ""))
+    return out
+
+
+def listing(url):
+    with OPENER.open(url, timeout=30) as r:
+        return parse(r.read().decode("utf-8", "replace"))
+
+
+def files_under(url, name):
+    """Files for one picked entry; folders are walked recursively."""
+    if not name.endswith("/"):
+        return [(url + name, name)]
+    found = []
+    for child, size in listing(url + name):
+        found += files_under(url + name, child)
+    return found
+
+
+def fzf(lines, prompt):
+    r = subprocess.run(
+        ["fzf", "--multi", "--prompt", prompt, "--bind", "ctrl-a:select-all",
+         "--header", "Enter open/download | Tab mark | ctrl-a all | Esc quit"],
+        input="\n".join(lines), stdout=subprocess.PIPE, text=True)
+    return [l for l in r.stdout.splitlines() if l]
+
+
+def download(urls, start_name):
+    guess = os.path.join(DEFAULT_DIR, start_name)
+    dest = input(f"{len(urls)} file(s). Save to [{guess}]: ").strip() or guess
+    dest = os.path.expanduser(dest)
+    os.makedirs(dest, exist_ok=True)
+    subprocess.run(["aria2c", "--no-conf", "-c", "-x8", "-s8", "-j2", "--all-proxy=", "-d", dest, "-i", "-"],
+                   input="\n".join(urls), text=True, env=DIRECT_ENV)
+
+
+def main():
+    url = sys.argv[1] if len(sys.argv) > 1 else ROOT
+    url = url if url.endswith("/") else url + "/"
+    while True:
+        entries = listing(url)
+        names = {urllib.parse.unquote(n): n for n, _ in entries}
+        sizes = dict(entries)
+        lines = ["../"] + [f"{d}\t{sizes[n]}" if sizes[n] else d for d, n in names.items()]
+        picked = [l.split("\t")[0] for l in fzf(lines, urllib.parse.unquote(url) + " > ")]
+        if not picked:
+            return
+        if picked == ["../"]:
+            url = urllib.parse.urljoin(url, "../")
+            continue
+        picked = [names[p] for p in picked if p != "../"]
+        if len(picked) == 1 and picked[0].endswith("/"):
+            url += picked[0]
+            continue
+        files = [f for p in picked for f in files_under(url, p)]
+        print("\n".join(urllib.parse.unquote(n) for _, n in files))
+        parts = urllib.parse.unquote(urllib.parse.urlparse(url).path).strip("/").split("/")
+        # name the folder after the show: the part after series/ or movies/, else the current folder
+        kind = next((i for i, p in enumerate(parts[:-1]) if p in ("series", "movies", "movie4")), None)
+        folder = parts[kind + 1] if kind is not None else parts[-1]
+        download([u for u, _ in files], folder)
+        return
+
+
+def selftest():
+    page = '''<a href="../">up</a></td><td class="s">-  </td>
+    <a href="S01/">S01</a></td><td class="m"></td><td class="s">-  </td>
+    <a href="A%20B.mkv"><code>A B.mkv</code></a></td><td class="m"><code>2023</code></td>
+    <td class="s">
+      <code>418.3M</code></td>'''
+    assert parse(page) == [("S01/", ""), ("A%20B.mkv", "418.3M")], parse(page)
+    print("ok")
+
+
+if __name__ == "__main__":
+    selftest() if sys.argv[1:] == ["--test"] else main()
