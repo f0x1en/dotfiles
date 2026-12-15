@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Browse an HTTP index (DonyayeSerial by default), pick files with fzf, download with aria2c.
 
-serial            start at the DonyayeSerial root
+serial            search all series and movies on all dls* servers, then browse the one picked
+serial --refresh  rebuild the show list first (it is cached for a day)
 serial <url>      start at a folder link (from the Telegram bot)
 Keys: type to search, Enter open folder / download, Tab mark, ctrl-a mark all, Esc quit.
 """
-import html, os, re, subprocess, sys, urllib.parse, urllib.request
+import html, os, re, subprocess, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
-ROOT = "https://dls2.karyaabi-archivemarkazi.top/DonyayeSerial/"
+# shows are split over dls, dls2..dls9 (some numbers are down); probe a range so new ones are found
+# shortcut: one domain only; the site posts new domains on Telegram (@donyayeserialtel), add them here
+SERVERS = [f"https://dls{i}.karyaabi-archivemarkazi.top/DonyayeSerial/" for i in ["", *range(1, 13)]]
+INDEX = os.path.expanduser("~/.cache/serial/index.tsv")
+NAMES = os.path.expanduser("~/.cache/serial/names.tsv")  # IMDb id -> title, kept forever
 DEFAULT_DIR = os.path.expanduser("~/Videos")
 # direct connection: no proxy, ignore *_proxy env vars
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -58,8 +64,93 @@ def download(urls, start_name):
                    input="\n".join(urls), text=True, env=DIRECT_ENV)
 
 
+def try_listing(url):
+    try:
+        return listing(url)
+    except Exception:  # server down or folder gone: skip it
+        return []
+
+
+def clean(filename):
+    """'Scissor.Seven.S01E01.720p...' -> 'Scissor.Seven'; 'I.Never.Cry.2020.480p...' -> 'I.Never.Cry.2020'."""
+    return re.split(r"\.(?=S\d+E\d+)|(?<=\.(?:19|20)\d\d)\.|\.(?=\d{3,4}p\.)", filename, maxsplit=1, flags=re.I)[0]
+
+
+def title_of(url):
+    """IMDb-id folders hold no title: go down the first folder until a file, take the title from its name."""
+    for _ in range(6):
+        entries = try_listing(url)
+        files = [n for n, _ in entries if not n.endswith("/")]
+        if files:
+            return clean(urllib.parse.unquote(files[0]))
+        if not entries:
+            return ""
+        url += entries[0][0]
+    return ""
+
+
+def build_index():
+    """Write lines 'title<TAB>dlsN/category<TAB>url' for every show and movie folder on every server."""
+    os.makedirs(os.path.dirname(INDEX), exist_ok=True)
+    names = titles()
+    with ThreadPoolExecutor(48) as pool:
+        cats = [s + c for s, entries in zip(SERVERS, pool.map(try_listing, SERVERS))
+                for c, _ in entries if c.startswith(("series", "movie"))]
+        folders = []  # (url, where)
+        for cat, entries in zip(cats, pool.map(try_listing, cats)):
+            where = urllib.parse.urlparse(cat).hostname.split(".")[0] + "/" + cat.rstrip("/").rsplit("/", 1)[1]
+            folders += [(cat + n, where) for n, _ in entries if n.endswith("/")]
+        # movie categories hold year folders; the titles are one level down
+        years = [(u, w) for u, w in folders if "/movie" in w]
+        folders = [f for f in folders if "/movie" not in f[1]]
+        for (u, w), entries in zip(years, pool.map(try_listing, [u for u, _ in years])):
+            folders += [(u + n, w) for n, _ in entries if n.endswith("/")]
+        ids = {u: u.rstrip("/").rsplit("/", 1)[1] for u, _ in folders}
+        todo = [u for u, i in ids.items() if re.fullmatch(r"tt\d+", i) and i not in names]
+        if todo:
+            print(f"serial: reading titles of {len(todo)} new folders (only once)...", file=sys.stderr)
+        with open(NAMES, "a") as f:
+            for n, (u, t) in enumerate(zip(todo, pool.map(title_of, todo)), 1):
+                if t:
+                    names[ids[u]] = t
+                    f.write(f"{ids[u]}\t{t}\n")
+                    f.flush()  # keep progress if stopped
+                if n % 500 == 0:
+                    print(f"  {n}/{len(todo)}", file=sys.stderr)
+        lines = []
+        for u, w in folders:
+            i = urllib.parse.unquote(ids[u])
+            title = f"{names[i]} ({i})" if i in names else i
+            lines.append(f"{title}\t{w}\t{u}")
+    if not lines:
+        sys.exit("serial: no server answered")
+    os.makedirs(os.path.dirname(INDEX), exist_ok=True)
+    with open(INDEX, "w") as f:
+        f.write("\n".join(sorted(lines, key=str.lower)) + "\n")
+
+
+def titles():
+    if not os.path.exists(NAMES):
+        return {}
+    with open(NAMES) as f:
+        return dict(l.rstrip("\n").split("\t", 1) for l in f if "\t" in l)
+
+
+def pick_show():
+    if "--refresh" in sys.argv or not os.path.exists(INDEX) or time.time() - os.path.getmtime(INDEX) > 86400:
+        print("serial: updating show list from all servers...", file=sys.stderr)
+        build_index()
+    with open(INDEX) as f:
+        r = subprocess.run(["fzf", "--delimiter", "\t", "--with-nth", "1,2", "--prompt", "show > "],
+                           stdin=f, stdout=subprocess.PIPE, text=True)
+    return r.stdout.strip().split("\t")[-1] if r.stdout.strip() else None
+
+
 def main():
-    url = sys.argv[1] if len(sys.argv) > 1 else ROOT
+    args = [a for a in sys.argv[1:] if a != "--refresh"]
+    url = args[0] if args else pick_show()
+    if not url:
+        return
     url = url if url.endswith("/") else url + "/"
     while True:
         entries = listing(url)
@@ -80,8 +171,11 @@ def main():
         print("\n".join(urllib.parse.unquote(n) for _, n in files))
         parts = urllib.parse.unquote(urllib.parse.urlparse(url).path).strip("/").split("/")
         # name the folder after the show: the part after series/ or movies/, else the current folder
-        kind = next((i for i, p in enumerate(parts[:-1]) if p in ("series", "movies", "movie4")), None)
+        kind = next((i for i, p in enumerate(parts[:-1]) if p.startswith(("series", "movie"))), None)
         folder = parts[kind + 1] if kind is not None else parts[-1]
+        if kind is not None and re.fullmatch(r"(19|20)\d\d", folder) and kind + 2 < len(parts):  # movies: year/tt-id/
+            folder = parts[kind + 2]
+        folder = titles().get(folder, folder)
         download([u for u, _ in files], folder)
         return
 
@@ -93,6 +187,10 @@ def selftest():
     <td class="s">
       <code>418.3M</code></td>'''
     assert parse(page) == [("S01/", ""), ("A%20B.mkv", "418.3M")], parse(page)
+    assert clean("Scissor.Seven.S01E01.720p.Web-DL.SoftSub.DonyayeSerial.mkv") == "Scissor.Seven"
+    assert clean("I.Never.Cry.2020.480p.BrRip.SoftSub.DonyayeSerial.mkv") == "I.Never.Cry.2020"
+    assert clean("1917.2019.1080p.BluRay.mkv") == "1917.2019"
+    assert clean("Some.Show.720p.x.mkv") == "Some.Show"
     print("ok")
 
 
