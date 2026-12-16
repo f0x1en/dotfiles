@@ -1,9 +1,9 @@
 #!/bin/sh
-# wall-rotate: random wallpaper from ~/Pictures/wallpapers now, then a new one every 30 minutes.
+# wall-rotate: random wallpaper from ~/Pictures/wallpapers now, then a new one every 10 minutes.
 # Images are not tracked in the dotfiles repo; with none, the sway config fallback color stays.
 dir="$HOME/Pictures/wallpapers"
 while :; do
 	f=$(find "$dir" -maxdepth 1 -type f 2>/dev/null | shuf -n 1)
 	[ -n "$f" ] && swaymsg -q "output * bg \"$f\" fill #141414"
-	sleep 1800
+	sleep 600
 done
