@@ -287,13 +287,16 @@ def watch():
     last, ringing = None, False
     while True:
         try:
+            t = time.monotonic()
             subprocess.run(["adb", "wait-for-device"], check=True)
+            back = time.monotonic() - t > 1  # phone was away: this round is a catch-up
             if last is None:
                 top = adb("content", "query", "--uri", "content://sms/inbox", "--projection", "_id",
                           "--sort", "'_id DESC LIMIT 1'")
                 last = int(re.search(r"_id=(\d+)", top)[1]) if "_id=" in top else 0
             for i, read, addr, body in new_sms(last):
-                if not read:  # read on the phone while the cable was out: no popup
+                # catch-up: skip SMS read on the phone meanwhile. Live: show all, QUIK marks blocked SMS read at once
+                if not (read and back):
                     notify(f"SMS {name_of(addr)}", body)
                 last = i
             state, number = call_state()
