@@ -35,11 +35,19 @@ for s in json.load(sys.stdin):
     kill -0 "$pid" 2>/dev/null || break
     sleep 0.5
 done
+# Last real default mic, kept across runs: the fallback when PhoneMic itself is the saved default.
+LAST="${XDG_STATE_HOME:-$HOME/.local/state}/phonemic-last-mic"
 prev=$(pactl get-default-source)
+[ "$prev" != phonemic_src ] && echo "$prev" > "$LAST"
 pactl set-default-source phonemic_src
 wait "$pid"
 rc=$?
 # Switch back only if nobody picked another default meanwhile.
-[ "$(pactl get-default-source)" = phonemic_src ] && [ "$prev" != phonemic_src ] &&
+# PhoneMic as the saved default (e.g. set by hand in wiremix): use the last real mic,
+# or the first real one if none was saved yet.
+[ "$prev" = phonemic_src ] && prev=$(cat "$LAST" 2>/dev/null)
+[ -z "$prev" ] || [ "$prev" = phonemic_src ] &&
+    prev=$(pactl list short sources | awk '$2 !~ /monitor|phonemic/ {print $2; exit}')
+[ "$(pactl get-default-source)" = phonemic_src ] && [ -n "$prev" ] &&
     pactl set-default-source "$prev"
 exit $rc
