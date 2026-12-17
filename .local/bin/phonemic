@@ -2,6 +2,24 @@
 # Phone mic (Android 11+, USB debugging) as the "PhoneMic" input.
 # Virtual device: ~/.config/pipewire/pipewire-pulse.conf.d/phone-mic.conf
 # Extra args go to scrcpy, e.g. phonemic --tcpip=192.168.1.20
+# phonemic toggle: start or stop it in the background (sway mod+Shift+i, waybar click).
+# phonemic bar: waybar JSON, shown only while it runs.
+MATCH='scrcpy .*--audio-source=mic'
+case "$1" in
+    toggle)
+        if pkill -f "$MATCH"; then
+            notify-send -t 2000 "Phone mic off"
+        else
+            setsid -f sh -c '"$0" >/dev/null 2>&1 || notify-send -t 4000 "Phone mic failed" "Phone plugged in, USB debugging on?"; pkill -RTMIN+10 -x waybar' "$0"
+            notify-send -t 2000 "Phone mic on" "Pick PhoneMic as the input"
+        fi
+        sleep 0.3; pkill -RTMIN+10 -x waybar
+        exit ;;
+    bar)
+        pgrep -f "$MATCH" >/dev/null &&
+            echo '{"text":"<span size='"'large'"'>󰄜</span> phone","tooltip":"Phone mic on (PhoneMic). Click to stop."}'
+        exit 0 ;;
+esac
 SDL_AUDIODRIVER=pulseaudio scrcpy --no-video --no-control --no-window --audio-source=mic "$@" &
 pid=$!
 trap 'kill $pid 2>/dev/null' INT TERM
