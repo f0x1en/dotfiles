@@ -21,7 +21,7 @@ window#waybar {
 }
 
 /* Right side: related modules share a group; one divider between groups */
-#tray, #net, #audio, #power, #language, #time {
+#tray, #net, #audio, #custom-phonemic, #power, #language, #time {
     padding: 0 7px;
     border-left: 1px solid #242424;
 }
@@ -36,15 +36,8 @@ window#waybar {
     color: #B8B8B8;
 }
 
-#tray, #language, #custom-dota {
+#tray, #language, #custom-dota, #custom-phonemic {
     padding: 0 14px;
-}
-
-/* Shown only while the phone mic runs; divider keeps it apart from the mic name */
-#custom-phonemic {
-    margin-left: 7px;
-    padding: 0 7px;
-    border-left: 1px solid #2A2A2A;
 }
 
 #custom-dota.off {

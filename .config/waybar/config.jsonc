@@ -15,6 +15,7 @@
         "tray",
         "group/net",
         "group/audio",
+        "custom/phonemic",
         "group/power",
         "sway/language",
         "group/time"
@@ -139,8 +140,7 @@
         "orientation": "horizontal",
         "modules": [
             "pulseaudio",
-            "pulseaudio#mic",
-            "custom/phonemic"
+            "pulseaudio#mic"
         ]
     },
     "group/power": {
