@@ -7,17 +7,23 @@
 MATCH='scrcpy .*--audio-source=mic'
 case "$1" in
     toggle)
+        # One press, one action: ignore presses while the last one is still running.
+        exec 9>"$XDG_RUNTIME_DIR/phonemic.lock"
+        flock -n 9 || exit 0
         if pkill -f "$MATCH"; then
+            # scrcpy needs about 1 s to stop; refresh the bar only after it is gone.
+            for _ in $(seq 30); do pgrep -f "$MATCH" >/dev/null || break; sleep 0.1; done
             notify-send -t 2000 "Phone mic off"
         else
-            setsid -f sh -c '"$0" >/dev/null 2>&1 || notify-send -t 4000 "Phone mic failed" "Phone plugged in, USB debugging on?"; pkill -RTMIN+10 -x waybar' "$0"
+            # 9>&-: the background mic must not hold the lock.
+            setsid -f sh -c '"$0" >/dev/null 2>&1 || notify-send -t 4000 "Phone mic failed" "Phone plugged in, USB debugging on?"; pkill -RTMIN+10 -x waybar' "$0" 9>&-
             notify-send -t 2000 "Phone mic on" "Pick PhoneMic as the input"
         fi
         sleep 0.3; pkill -RTMIN+10 -x waybar
         exit ;;
     bar)
         pgrep -f "$MATCH" >/dev/null &&
-            echo '{"text":"<span size='"'large'"'>󰄜</span> phone","tooltip":"Phone mic on (PhoneMic). Click to stop."}'
+            echo '{"text":"phone on","tooltip":"Phone mic on (PhoneMic). Click to stop."}'
         exit 0 ;;
 esac
 SDL_AUDIODRIVER=pulseaudio scrcpy --no-video --no-control --no-window --audio-source=mic "$@" &

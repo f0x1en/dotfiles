@@ -93,7 +93,7 @@
         "tooltip": false
     },
     "pulseaudio": {
-        "format": "<span color='#6B6B6B' size='large'>{icon}</span> {volume}%",
+        "format": "<span color='#6B6B6B' size='large'>{icon}</span> {volume}% {desc}",
         "format-muted": "<span color='#CC5F5A' size='large'>󰝟</span> <span color='#CC5F5A'>muted</span>",
         "format-icons": {
             "default": [
@@ -109,7 +109,7 @@
     },
     "pulseaudio#mic": {
         "format": "{format_source}",
-        "format-source": "<span color='#6B6B6B' size='large'>󰍬</span> {volume}%",
+        "format-source": "<span color='#6B6B6B' size='large'>󰍬</span> {volume}% {source_desc}",
         "format-source-muted": "<span color='#CC5F5A' size='large'>󰍭</span> <span color='#CC5F5A'>off</span>",
         "on-click": "wpctl set-mute @DEFAULT_SOURCE@ toggle",
         "tooltip": false
