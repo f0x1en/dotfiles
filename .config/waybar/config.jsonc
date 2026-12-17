@@ -15,7 +15,6 @@
         "tray",
         "group/net",
         "group/audio",
-        "custom/phonemic",
         "group/power",
         "sway/language",
         "group/time"
@@ -156,13 +155,6 @@
             "clock#date",
             "clock"
         ]
-    },
-    "custom/phonemic": {
-        "exec": "~/.local/bin/phonemic bar",
-        "return-type": "json",
-        "interval": 5,
-        "signal": 10,
-        "on-click": "~/.local/bin/phonemic toggle"
     },
     "custom/dota": {
         "exec": "~/.local/bin/dota-accept bar",

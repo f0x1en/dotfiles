@@ -94,7 +94,7 @@ bindsym --to-code $mod+Shift+a exec ~/.config/sway/scripts/tui-toggle wiremix -o
 # Music (mpd): mod+Shift+m shows or hides rmpc (q in rmpc pauses music and closes it); mod+F7/F8/F9 prev, play/pause, next; mod+F10 smart shuffle (~/.local/bin/music)
 bindsym --to-code $mod+Shift+m exec ~/.config/sway/scripts/music-toggle
 
-# Phone mic as "PhoneMic" input (USB, scrcpy): mod+Shift+i starts or stops it (~/.local/bin/phonemic)
+# Phone mic as default mic "PhoneMic" (USB, scrcpy): mod+Shift+i starts or stops it (~/.local/bin/phonemic)
 bindsym --to-code $mod+Shift+i exec ~/.local/bin/phonemic toggle
 bindsym --to-code $mod+F7 exec mpc -q prev
 bindsym --to-code $mod+F8 exec mpc -q toggle
