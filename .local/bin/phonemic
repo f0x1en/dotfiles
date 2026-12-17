@@ -1,0 +1,19 @@
+#!/bin/sh
+# Phone mic (Android 11+, USB debugging) as the "PhoneMic" input.
+# Virtual device: ~/.config/pipewire/pipewire-pulse.conf.d/phone-mic.conf
+# Extra args go to scrcpy, e.g. phonemic --tcpip=192.168.1.20
+SDL_AUDIODRIVER=pulseaudio scrcpy --no-video --no-control --no-window --audio-source=mic "$@" &
+pid=$!
+trap 'kill $pid 2>/dev/null' INT TERM
+# PULSE_SINK is ignored (stream-restore wins), so move the stream once it shows up.
+for _ in $(seq 60); do
+    id=$(pactl -f json list sink-inputs | python3 -I -c '
+import json, sys
+for s in json.load(sys.stdin):
+    if s["properties"].get("application.process.id") == sys.argv[1]:
+        print(s["index"]); break' "$pid")
+    [ -n "$id" ] && pactl move-sink-input "$id" phonemic && echo "phone mic -> PhoneMic" && break
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+done
+wait "$pid"
