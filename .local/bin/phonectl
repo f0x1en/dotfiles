@@ -259,12 +259,12 @@ def notify(title, body, actions=()):
 
 
 def new_sms(after):
-    out = adb("content", "query", "--uri", "content://sms/inbox", "--projection", "_id:address:body",
+    out = adb("content", "query", "--uri", "content://sms/inbox", "--projection", "_id:read:address:body",
               "--where", f"_id\\>{after}", "--sort", "'_id ASC'")
     for row in re.split(r"(?m)^Row: \d+ ", out)[1:]:
-        m = re.match(r"_id=(\d+), address=(.*?), body=(.*)", row, re.S)
+        m = re.match(r"_id=(\d+), read=(\d), address=(.*?), body=(.*)", row, re.S)
         if m:
-            yield int(m[1]), m[2], m[3].strip()
+            yield int(m[1]), m[2] == "1", m[3], m[4].strip()
 
 
 def call_state():
@@ -292,8 +292,9 @@ def watch():
                 top = adb("content", "query", "--uri", "content://sms/inbox", "--projection", "_id",
                           "--sort", "'_id DESC LIMIT 1'")
                 last = int(re.search(r"_id=(\d+)", top)[1]) if "_id=" in top else 0
-            for i, addr, body in new_sms(last):
-                notify(f"SMS {name_of(addr)}", body)
+            for i, read, addr, body in new_sms(last):
+                if not read:  # read on the phone while the cable was out: no popup
+                    notify(f"SMS {name_of(addr)}", body)
                 last = i
             state, number = call_state()
             if state == 1 and not ringing:
