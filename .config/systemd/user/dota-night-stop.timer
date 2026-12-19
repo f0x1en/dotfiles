@@ -1,0 +1,8 @@
+[Unit]
+Description=Quit Steam at 07:00
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+
+[Install]
+WantedBy=timers.target

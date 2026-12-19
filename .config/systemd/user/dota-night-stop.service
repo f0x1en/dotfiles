@@ -1,0 +1,6 @@
+[Unit]
+Description=Log Dota 2 download progress and quit Steam at 07:00
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p %h/.local/state; { date "+%%F %%T"; grep -e BytesDownloaded -e BytesToDownload %h/.steam/debian-installation/steamapps/appmanifest_570.acf; } >> %h/.local/state/dota-night.log; pgrep -x steam >/dev/null && steam -shutdown; true'

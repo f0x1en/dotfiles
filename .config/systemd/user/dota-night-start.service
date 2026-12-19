@@ -1,0 +1,7 @@
+[Unit]
+Description=Start Steam at night so Dota 2 downloads on the 02:00-07:00 data window
+
+[Service]
+Type=oneshot
+# systemd user env has no SWAYSOCK, so find the socket
+ExecStart=/bin/sh -c 'SWAYSOCK=$(ls /run/user/%U/sway-ipc.*.sock | head -n1) swaymsg exec "steam -silent"'
