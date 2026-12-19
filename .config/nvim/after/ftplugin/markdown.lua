@@ -10,3 +10,5 @@ vim.opt_local.expandtab = true
 vim.opt_local.foldmethod = "expr"
 vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.opt_local.foldlevel = 99
+-- journal.md opens with every entry closed
+if vim.fn.expand("%:t") == "journal.md" then vim.opt_local.foldlevel = 0 end
