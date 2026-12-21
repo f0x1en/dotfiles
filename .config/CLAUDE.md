@@ -55,6 +55,6 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   search is `F` = `music find`), `S`, `F` and `C-t` keys. No custom TUI. rmpc has no per-tab keys.
 - Bass/treble (music only, 2026-12-21): PipeWire filter-chain sink `music_eq`
   (`~/.config/pipewire/pipewire.conf.d/music-eq.conf`), mpd `target "music_eq"`. `music eq bass|treble +1|-1|0`
-  sets it live (rmpc `[ ]` bass, `{ }` treble), saves `~/.local/state/music-eq`; `music watch` re-applies on start.
+  sets it live (rmpc `[ ]` bass, `{ }` treble), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
 - Song deleted by mistake: it is in `~/.local/share/Trash` and its `.trashinfo` has the original path.
 - The old mpv TUI was removed. It is still in git history before commit `59ffff2`.

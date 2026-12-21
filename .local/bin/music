@@ -155,8 +155,9 @@ def eq(args):
     subprocess.run(["pw-cli", "set-param", str(ids[0]), "Props",
                     f'{{ params = [ "bass:Gain" {bass} "treble:Gain" {treble} ] }}'], capture_output=True, check=True)
     if args:
-        subprocess.run(["notify-send", "-t", "1500", "-h", "string:x-canonical-private-synchronous:music-eq",
-                        "Music EQ", f"Bass {bass:+.0f} dB    Treble {treble:+.0f} dB"])
+        bar = lambda v: "─" * int(v + 12) + "●" + "─" * int(12 - v)  # -12..+12 dB
+        msg = f"Bass {bar(bass)} {bass:+3.0f} dB     Treble {bar(treble)} {treble:+3.0f} dB"
+        subprocess.run(["rmpc", "remote", "status", "--timeout", "3000", msg], capture_output=True)  # rmpc's bottom bar
 
 
 def output_state():
