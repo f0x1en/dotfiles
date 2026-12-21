@@ -6,6 +6,8 @@ Re-install by copying from the upstream repo at the pinned commit.
 | Skills | Source | License | Pinned commit |
 |---|---|---|---|
 | caveman, caveman-commit | https://github.com/JuliusBrussee/caveman (`skills/<name>/SKILL.md`) | Apache-2.0 | `2e068f7` |
+| ultracave | same repo | Apache-2.0 | `c5fea1e` (local edit: removed `disable-model-invocation`, description says default) |
+| find-skills | https://github.com/vercel-labs/skills (`skills/find-skills/SKILL.md`, via `npx skills add`) | MIT | 2026-12-21 |
 | ponytail | https://github.com/DietrichGebert/ponytail (`skills/ponytail/SKILL.md`) | MIT | `96608e0` |
 
 Only the skill prompt files are used. Plugins, hooks and installers from those

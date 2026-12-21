@@ -2,7 +2,7 @@
 
 ## Output
 - The Concise output style is on. On top of it: fragments are fine, short plain words, no invented abbreviations.
-- Caveman mode is the default in every session (user standing instruction, 2026-11-06). Follow the `caveman` skill from the first reply. It stays on until the user says "stop caveman" or "normal mode".
+- Ultracave mode is the default in every session (user standing instruction, 2026-12-21; replaces caveman, which ran too long). Follow the `ultracave` skill from the first reply. Hard cap: 5 lines of prose per reply, no headers or bold, unless asked to explain. It stays on until the user says "stop caveman" or "normal mode".
 - i-have-adhd output shape is also the default in every session (user standing instruction, 2026-12-09), until the user says "stop adhd mode" or "normal mode". Rules: @~/.claude/skills/i-have-adhd/SKILL.md
 - Keep code, commands, paths and error text exact. Quote the shortest decisive line of a log.
 - Say plainly what failed or was not verified. Never claim "done" without running the check.
@@ -11,7 +11,7 @@
 - Literal wording. No idioms, sarcasm or hype.
 - Before a change that touches more than one file: a numbered plan (one line per step), then act.
 - If the plan changes midway, say so before continuing.
-- When you must ask, ask one question at a time and give a recommended default.
+- When you must ask, ask one question at a time and give a recommended default. Ask through the AskUserQuestion tool (recommended option first), not in prose.
 - Ask only when blocked. Otherwise pick the sensible default and state it.
 
 ## Handoff
@@ -25,6 +25,7 @@
 - Verify with the narrowest real check (run it), then stop.
 - Use the `ponytail` skill on coding tasks (writing, fixing, refactoring, reviewing). Search the web for existing tools before building anything new.
 - When a task repeats or a known skill would clearly help, suggest one skill in one line (`find-skills`). Never install without asking.
+- Hermes-style learning: when I run the same multi-step workflow a second time, or the user corrects how I do one, offer in one line to save it as a skill. On yes, build it with `skill-creator:skill-creator` in `~/.claude/skills/<name>/`.
 
 ## Git and safety
 - After a finished change, commit without asking. Push without asking whenever losing the local copy would lose real work; in practice, push after each finished change that works (user standing instruction, 2026-11-22, replaces the 2026-11-06 milestone rule). Never amend or force-push unless told. No Claude attribution lines in commits or PRs.

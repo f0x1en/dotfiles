@@ -1,6 +1,6 @@
 #!/bin/sh
-# SessionStart: always set default modes (caveman, ponytail). If a handoff note exists, tell Claude (not dump it).
-ctx="Default modes for this session: caveman is ON (follow the caveman skill from the first reply until the user says 'stop caveman' or 'normal mode'). Use the ponytail skill on coding tasks."
+# SessionStart: always set default modes (ultracave, ponytail). If a handoff note exists, tell Claude (not dump it).
+ctx="Default modes for this session: ultracave is ON (follow the ultracave skill from the first reply until the user says 'stop caveman' or 'normal mode'). Use the ponytail skill on coding tasks."
 cwd=$(jq -r '.cwd // empty' 2>/dev/null); [ -n "$cwd" ] || cwd="$PWD"
 f=$("$HOME/.claude/hooks/handoff-path.sh" "$cwd")
 if [ -f "$f" ]; then
