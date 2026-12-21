@@ -24,6 +24,7 @@
 - Keep the surrounding style. No drive-by renames or cleanup.
 - Verify with the narrowest real check (run it), then stop.
 - Use the `ponytail` skill on coding tasks (writing, fixing, refactoring, reviewing). Search the web for existing tools before building anything new.
+- When a task repeats or a known skill would clearly help, suggest one skill in one line (`find-skills`). Never install without asking.
 
 ## Git and safety
 - After a finished change, commit without asking. Push without asking whenever losing the local copy would lose real work; in practice, push after each finished change that works (user standing instruction, 2026-11-22, replaces the 2026-11-06 milestone rule). Never amend or force-push unless told. No Claude attribution lines in commits or PRs.
