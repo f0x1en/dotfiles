@@ -19,7 +19,7 @@
     rewind_to_start_sec: None,
     keep_state_on_song_change: true,
     reflect_changes_to_playlist: false,
-    select_current_song_on_change: true,
+    select_current_song_on_change: false,
     ignore_leading_the: false,
     browser_song_sort: [Disc, Track, Artist, Title],
     directories_sort: SortFormat(group_by_type: true, reverse: false),
@@ -33,13 +33,12 @@
     ),
     keybinds: (
         global: {
-            "q":          ExternalCommand(command: ["sh", "-c", "mpc -q pause; swaymsg '[title=\"^music$\"] kill'"], description: "Pause music and close the window"),
+            "q":          Quit,
+            "?":          ShowHelp,
             "S":          ExternalCommand(command: ["music", "shuffle"], description: "Smart shuffle upcoming songs (music shuffle)"),
             "P":          ExternalCommand(command: ["music", "next"], description: "Play selected song now, after the playing one (music next)"),
             "F":          ExternalCommand(command: ["music", "find"], description: "Find a song: one box, any tag or filename (music find)"),
             "<C-t>":      ExternalCommand(command: ["music", "delete"], description: "Trash playing track (music delete)"),
-            "?":          ExternalCommand(command: ["music", "keys"], description: "Short key list (music keys)"),
-            "<F1>":       ShowHelp,
             ":":          CommandMode,
             "oI":         ShowCurrentSongInfo,
             "oo":         ShowOutputs,
@@ -64,6 +63,11 @@
             "gT":         PreviousTab,
             "1":          SwitchToTab("Queue"),
             "2":          SwitchToTab("Directories"),
+            "3":          SwitchToTab("Artists"),
+            "4":          SwitchToTab("Album Artists"),
+            "5":          SwitchToTab("Albums"),
+            "6":          SwitchToTab("Playlists"),
+            "7":          SwitchToTab("Search"),
             "<C-u>":      Update,
             "<C-U>":      Rescan,
             "R":          AddRandom,
@@ -124,12 +128,17 @@
     ),
     search: (
         case_sensitive: false,
-        ignore_diacritics: true,
+        ignore_diacritics: false,
         search_button: false,
         mode: Contains,
         tags: [
-            (value: "any",         label: "Title, artist, album"),
+            (value: "any",         label: "Any Tag"),
+            (value: "artist",      label: "Artist"),
+            (value: "album",       label: "Album"),
+            (value: "albumartist", label: "Album Artist"),
+            (value: "title",       label: "Title"),
             (value: "filename",    label: "Filename"),
+            (value: "genre",       label: "Genre"),
         ],
     ),
     artists: (
@@ -220,6 +229,56 @@
                 size: "100%",
                 direction: Vertical,
                 panes: [(pane: Pane(Directories), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Artists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Artists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Album Artists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(AlbumArtists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Albums",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Albums), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Playlists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Playlists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Search",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Search), size: "100%", borders: "ALL", border_symbols: Rounded)],
             )
         ),
     ],
