@@ -12,9 +12,10 @@ To update one, copy it again from the upstream repo and bump the pin below.
 | self-improving-agent + 23 other playbook skills (api-designer … workflow-orchestrator) | https://github.com/zhaono1/agent-playbook (npm `@codeharbor/agent-playbook@0.4.2`, `skills/self-improving-agent/`) | MIT | 0.4.2; CLI `apb` via `npm i -g`, only the `PostToolUseFailure` hook added by hand (no `apb init`) |
 | ponytail | https://github.com/DietrichGebert/ponytail (`skills/ponytail/SKILL.md`) | MIT | `96608e0` |
 | rederive | https://github.com/EricJujianZou/rederive (`SKILL.md`, `scripts/`) | MIT | `f8f4629` |
+| frontend-design | https://github.com/anthropics/skills (`skills/frontend-design/`, license in `frontend-design/LICENSE.txt`) | Apache-2.0 | `c82f95b` |
 | humanizer | origin not recorded | MIT (stated in its README) | unknown |
 | i-have-adhd | origin not recorded | MIT (stated in its frontmatter) | unknown (local edit 2026-12-21: dropped the restate-state, numbered-steps and time-estimate rules) |
 
 Only the skill files are used. Plugins, hooks and installers from those repos are
 deliberately not installed, except `apb` (installed by `install.sh`). Not tracked:
-`frontend-design` (license unclear) and `synced/` (claude.ai sync cache).
+`synced/` (claude.ai sync cache).
