@@ -4,7 +4,7 @@
 (
     address: "127.0.0.1:6600",
     password: None,
-    theme: None,
+    theme: Some("modes"),
     cache_dir: None,
     on_song_change: None,
     volume_step: 5,
@@ -42,6 +42,7 @@
             "]":          ExternalCommand(command: ["music", "eq", "bass", "+1"], description: "Bass up 1 dB (music eq)"),
             "{":          ExternalCommand(command: ["music", "eq", "treble", "-1"], description: "Treble down 1 dB (music eq)"),
             "}":          ExternalCommand(command: ["music", "eq", "treble", "+1"], description: "Treble up 1 dB (music eq)"),
+            "=":          ExternalCommand(command: ["sh", "-c", "music eq bass 0; music eq treble 0"], description: "Bass and treble back to flat (music eq)"),
             "?":          ExternalCommand(command: ["music", "keys"], description: "Short key list (music keys)"),
             "<F1>":       ShowHelp,
             ":":          CommandMode,

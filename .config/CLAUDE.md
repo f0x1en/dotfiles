@@ -46,7 +46,8 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   `127.0.0.1:6600`). The system `mpd.service`/`mpd.socket` are disabled on purpose.
 - User units: `mpd`, `mpDris2` (MPRIS for playerctl), `music-watch` (pauses on headphone loss).
 - UI: rmpc v0.11.0, a GitHub release binary in `~/.local/bin` (not apt). install.sh pins it with sha256.
-  Config `~/.config/rmpc/config.ron`. Default theme: its named colors come from the kitty palette (README).
+  Config `~/.config/rmpc/config.ron`. Theme `themes/modes.ron` = `rmpc theme` default (named colors, so the kitty palette
+  from README applies) with only the header "states" block changed: play modes as words instead of [zxcv]. A partial theme fails.
 - `mod+Shift+m` runs `~/.config/sway/scripts/music-toggle` (kitty titled `music`, scratchpad).
   `mod+F7/F8/F9` call `mpc`. `mod+F10` runs `music shuffle`.
 - `~/.local/bin/music` holds the extras: `find` (fuzzel box over all tags + filename, rmpc `F`), `shuffle` (reorders the songs after the current one,
@@ -55,6 +56,6 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   search is `F` = `music find`), `S`, `F` and `C-t` keys. No custom TUI. rmpc has no per-tab keys.
 - Bass/treble (music only, 2026-12-21): PipeWire filter-chain sink `music_eq`
   (`~/.config/pipewire/pipewire.conf.d/music-eq.conf`), mpd `target "music_eq"`. `music eq bass|treble +1|-1|0`
-  sets it live (rmpc `[ ]` bass, `{ }` treble), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
+  sets it live (rmpc `[ ]` bass, `{ }` treble, `=` flat), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
 - Song deleted by mistake: it is in `~/.local/share/Trash` and its `.trashinfo` has the original path.
 - The old mpv TUI was removed. It is still in git history before commit `59ffff2`.
