@@ -6,9 +6,10 @@ music find              one search box (fuzzel) over every song's tags and filen
 music next              play rmpc's selected songs now, after the playing one (rmpc P)
 music keys              short searchable list of the rmpc keys (rmpc ?)
 music delete            move the playing track to the trash (asks first), play the next one
+music eq [bass|treble +1|-1|0]   change bass/treble in dB (0 = flat), show both; no args: re-apply saved values
 music watch             pause when the output switches away from headphones/bluetooth/HDMI/USB
 """
-import os, random, re, subprocess, sys
+import json, os, random, re, subprocess, sys
 
 ROOT = os.path.expanduser("~/Music")  # same as music_directory in ~/.config/mpd/mpd.conf
 
@@ -98,6 +99,8 @@ f b        skip forward / back in the song
 , .        volume down / up
 S          shuffle the songs coming up
 Ctrl+t     move the playing song to the trash (asks)
+[ ]        bass down / up
+{ }        treble down / up
 1 2        Queue tab / Folders tab
 Up Down    move;   Left Right = back / open folder
 Space      select several rows (then a or D)
@@ -128,6 +131,34 @@ def delete():
     mpc("update")
 
 
+EQ_STATE = os.path.expanduser("~/.local/state/music-eq")  # "bass treble" in dB
+
+
+def eq(args):
+    """Bass/treble of the Music EQ sink (~/.config/pipewire/pipewire.conf.d/music-eq.conf), saved across restarts."""
+    try:
+        bass, treble = (float(v) for v in open(EQ_STATE).read().split())
+    except (OSError, ValueError):
+        bass = treble = 0.0
+    if args:
+        band, step = args
+        if band not in ("bass", "treble") or step not in ("+1", "-1", "0"):
+            raise SystemExit(__doc__.strip())
+        val = 0.0 if step == "0" else max(-12.0, min(12.0, (bass if band == "bass" else treble) + float(step)))
+        bass, treble = (val, treble) if band == "bass" else (bass, val)
+        with open(EQ_STATE, "w") as f:
+            f.write(f"{bass} {treble}\n")
+    nodes = json.loads(subprocess.run(["pw-dump", "Node"], capture_output=True, text=True).stdout or "[]")
+    ids = [n["id"] for n in nodes if n.get("info", {}).get("props", {}).get("node.name") == "music_eq"]
+    if not ids:
+        raise SystemExit("Music EQ sink not found (pipewire config not loaded?)")
+    subprocess.run(["pw-cli", "set-param", str(ids[0]), "Props",
+                    f'{{ params = [ "bass:Gain" {bass} "treble:Gain" {treble} ] }}'], capture_output=True, check=True)
+    if args:
+        subprocess.run(["notify-send", "-t", "1500", "-h", "string:x-canonical-private-synchronous:music-eq",
+                        "Music EQ", f"Bass {bass:+.0f} dB    Treble {treble:+.0f} dB"])
+
+
 def output_state():
     """(default sink, its active port), or None when pactl fails."""
     try:
@@ -150,6 +181,10 @@ def external_output_lost(prev, now):
 
 def watch():
     """Pause when the audio output switches away from an external device. Otherwise it moves to the speakers."""
+    try:
+        eq([])  # pipewire restart resets the EQ; this unit restarts with it
+    except (SystemExit, subprocess.CalledProcessError) as e:
+        print(e, file=sys.stderr)
     cur = output_state()
     sub = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
     for line in sub.stdout:
@@ -174,6 +209,8 @@ def main():
         keys()
     elif cmd == "delete" and not args:
         delete()
+    elif cmd == "eq" and len(args) in (0, 2):
+        eq(args)
     elif cmd == "watch" and not args:
         watch()
     else:
