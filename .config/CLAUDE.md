@@ -46,7 +46,7 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   `127.0.0.1:6600`). The system `mpd.service`/`mpd.socket` are disabled on purpose.
 - User units: `mpd`, `mpDris2` (MPRIS for playerctl), `music-watch` (pauses on headphone loss).
 - UI: rmpc v0.11.0, a GitHub release binary in `~/.local/bin` (not apt). install.sh pins it with sha256.
-  Config `~/.config/rmpc/config.ron`, theme `themes/campbell.ron` (README palette).
+  Config `~/.config/rmpc/config.ron`. Default theme: its named colors come from the kitty palette (README).
 - `mod+Shift+m` runs `~/.config/sway/scripts/music-toggle` (kitty titled `music`, scratchpad).
   `mod+F7/F8/F9` call `mpc`. `mod+F10` runs `music shuffle`.
 - `~/.local/bin/music` holds the extras: `find` (fuzzel box over all tags + filename, rmpc `F`), `shuffle` (reorders the songs after the current one,
