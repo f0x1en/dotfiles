@@ -449,6 +449,23 @@ install_rtk() {
         warn "Could not install rtk (optional)."
 }
 
+install_claude_tools() {
+    # Claude Code (native build) and apb, which the PostToolUseFailure hook in
+    # ~/.claude/settings.json calls. Skills, hooks and settings come from this repo.
+    # Anthropic traffic goes only through the local proxy (the killswitch blocks direct).
+    if ! command -v claude >/dev/null 2>&1; then
+        say "Installing Claude Code through the proxy 127.0.0.1:10808..."
+        curl -fsSL -x http://127.0.0.1:10808 https://claude.ai/install.sh |
+            HTTPS_PROXY=http://127.0.0.1:10808 HTTP_PROXY=http://127.0.0.1:10808 bash ||
+            warn "Could not install Claude Code (is the proxy on 127.0.0.1:10808 up?)."
+    fi
+    command -v npm >/dev/null 2>&1 || { warn "npm missing; skipped apb (Claude failure hook)."; return 0; }
+    [ -x "$HOME/.local/lib/npm/bin/apb" ] && return 0
+    say "Installing apb (agent-playbook CLI)..."
+    npm install -g --ignore-scripts --prefix "$HOME/.local/lib/npm" @codeharbor/agent-playbook@0.4.2 ||
+        warn "Could not install apb (Claude failure hook)."
+}
+
 install_yazi() {
     # Not packaged in Debian 13. Static release binary, x86_64 only.
     command -v yazi >/dev/null 2>&1 && return 0
@@ -587,6 +604,7 @@ if [ "$PROFILE" = desktop ]; then
     install_wiremix
 fi
 install_rtk
+install_claude_tools
 
 if command -v zsh >/dev/null 2>&1; then
     zsh -n "$HOME/.zshrc" || warn "~/.zshrc contains a syntax error."
