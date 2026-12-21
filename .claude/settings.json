@@ -192,6 +192,9 @@
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
   "editorMode": "vim",
+  "vimInsertModeRemaps": {
+    "jk": "<Esc>"
+  },
   "switchModelsOnFlag": true,
   "autoMode": {
     "soft_deny": [
@@ -206,8 +209,5 @@
       "**Secrets**: paths in permissions.deny (~/.ssh, ~/.gnupg, ~/.omniroute, ~/.hermes, ~/.zshrc.local, credential and token files). Never read, print, commit or send them.",
       "**Network**: Claude/Anthropic traffic always goes through the local proxy 127.0.0.1:10808. Other tool traffic tries direct first, then the proxy. Public paste or gist services are outside the trust boundary."
     ]
-  },
-  "vimInsertModeRemaps": {
-    "jk": "<Esc>"
   }
 }
