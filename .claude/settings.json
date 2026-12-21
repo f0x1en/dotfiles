@@ -164,6 +164,17 @@
           }
         ]
       }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/lib/npm/bin/apb self-improve --hook-source agent-playbook"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
