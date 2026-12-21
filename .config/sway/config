@@ -101,7 +101,7 @@ bindsym --to-code $mod+F8 exec mpc -q toggle
 bindsym --to-code $mod+F9 exec mpc -q next
 bindsym --to-code $mod+F10 exec ~/.local/bin/music shuffle
 # Files (yazi)
-bindsym --to-code $mod+e exec kitty --title files yazi
+bindsym --to-code $mod+e exec ~/.config/sway/scripts/term-here --title files yazi
 # Telegram
 bindsym --to-code $mod+t exec telegram-desktop
 # Toggle status bar (waybar hides on SIGUSR1)
