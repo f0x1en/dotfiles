@@ -101,6 +101,7 @@ S          shuffle the songs coming up
 Ctrl+t     move the playing song to the trash (asks)
 [ ]        bass down / up
 { }        treble down / up
+=          bass and treble back to flat
 1 2        Queue tab / Folders tab
 Up Down    move;   Left Right = back / open folder
 Space      select several rows (then a or D)
