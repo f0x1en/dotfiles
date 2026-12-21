@@ -1,8 +1,19 @@
 #!/bin/sh
 # music-toggle (mod+Shift+m): show or hide the music window. Music keeps playing while it is hidden.
 # q in rmpc pauses the music and closes it; the next press starts it fresh.
+# Each show puts the cursor on the playing song (Queue tab, C = JumpToCurrent).
+# rmpc itself follows song changes (select_current_song_on_change in config.ron).
+# --pid: plain broadcast fails (exit 1) on stale /tmp/rmpc-*.sock files left by killed windows.
+jump() { p=$(pgrep -n -x rmpc) && rmpc remote --pid "$p" switchtab Queue && rmpc remote --pid "$p" keybind C; }
 if swaymsg -t get_tree | jq -e '.. | select(.name? == "music")' >/dev/null 2>&1; then
   swaymsg '[title="^music$"] scratchpad show' >/dev/null
+  jump >/dev/null 2>&1
 else
-  exec kitty --title music rmpc
+  kitty --title music rmpc &
+  # wait up to 5 s for rmpc to accept remote commands
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 0.5
+    jump >/dev/null 2>&1 && break
+  done
+  wait
 fi
