@@ -49,28 +49,34 @@ def shuffle():
     mpc("play")
 
 
-LOVED = os.path.expanduser("~/.local/state/music-loved")  # one path per line, relative to ROOT
+LOVED = "user.loved"  # xattr on the song file, so it survives rename and move
 
 
-def loved():
+def is_loved(rel):
     try:
-        with open(LOVED) as f:
-            return set(f.read().splitlines())
-    except FileNotFoundError:
-        return set()
+        return bool(os.getxattr(os.path.join(ROOT, rel), LOVED))
+    except OSError:  # no mark, or the file is gone
+        return False
 
 
 def love():
     """rmpc L: love the selected songs (else the playing one). All loved already: back to neutral."""
-    files = {f for f in os.environ.get("SELECTED_SONGS", "").splitlines() if f}
-    files = files or {f for f in [mpc("-f", "%file%", "current").strip()] if f}
+    files = [f for f in dict.fromkeys(os.environ.get("SELECTED_SONGS", "").splitlines()) if f]  # queue can hold a song twice
+    files = files or [f for f in [mpc("-f", "%file%", "current").strip()] if f]
     if not files:
         raise SystemExit("no song selected or playing")
-    old = loved()
-    undo = files <= old
-    with open(LOVED, "w") as f:
-        f.writelines(x + "\n" for x in sorted(old - files if undo else old | files))
-    what = os.path.basename(min(files)) if len(files) == 1 else f"{len(files)} songs"
+    undo = all(map(is_loved, files))
+    if len(files) > 1:  # a hovered folder sends all its songs
+        ask = subprocess.run(["fuzzel", "--dmenu", "--prompt", f"{'Un-love' if undo else 'Love'} {len(files)} songs? "],
+                             input="yes\nno\n", capture_output=True, text=True)
+        if ask.stdout.strip() != "yes":
+            return
+    for f in files:
+        if undo:
+            os.removexattr(os.path.join(ROOT, f), LOVED)
+        elif not is_loved(f):
+            os.setxattr(os.path.join(ROOT, f), LOVED, b"1")
+    what = os.path.basename(files[0]) if len(files) == 1 else f"{len(files)} songs"
     subprocess.run(["rmpc", "remote", "status", "--timeout", "3000", ("Not loved: " if undo else "♥ Loved: ") + what],
                    capture_output=True)
 
@@ -79,7 +85,7 @@ def find():
     """Pick a song by anything you remember (tags or file name, any case), then play it now."""
     fmt = "\t".join(["%file%"] + [f"[%{t}%]" for t in ("title", "artist", "album", "albumartist", "genre", "date", "composer")])
     rows = [r.split("\t") for r in mpc("-f", fmt, "search", "filename", "").split("\n") if r]
-    hearts = loved()
+    hearts = {r[0] for r in rows if is_loved(r[0])}
     rows.sort(key=lambda r: r[0] not in hearts)  # loved first, the rest keeps its order
     labels = []
     for f, *tags in rows:
