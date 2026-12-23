@@ -37,7 +37,7 @@
             "S":          ExternalCommand(command: ["music", "shuffle"], description: "Smart shuffle upcoming songs (music shuffle)"),
             "P":          ExternalCommand(command: ["music", "next"], description: "Play selected song now, after the playing one (music next)"),
             "F":          ExternalCommand(command: ["music", "find"], description: "Find a song: one box, any tag or filename (music find)"),
-            "L":          ExternalCommand(command: ["music", "love"], description: "Love selected song, again to undo (music love)"),
+            "L":          ExternalCommand(command: ["music", "love"], description: "Love playing song, again to undo (music love)"),
             "<C-t>":      ExternalCommand(command: ["music", "delete"], description: "Trash playing track (music delete)"),
             "[":          ExternalCommand(command: ["music", "eq", "bass", "-1"], description: "Bass down 1 dB (music eq)"),
             "]":          ExternalCommand(command: ["music", "eq", "bass", "+1"], description: "Bass up 1 dB (music eq)"),

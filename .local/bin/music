@@ -3,7 +3,7 @@
 
 music shuffle           re-order the songs after the playing one, each folder spread out (empty queue: whole library)
 music find              one search box (fuzzel) over every song's tags and filename; enter plays it (loved ones first, marked ♥)
-music love              love rmpc's selected songs, or the playing one; again = neutral (rmpc L)
+music love              love the playing song; again = neutral (rmpc L)
 music next              play rmpc's selected songs now, after the playing one (rmpc P)
 music keys              short searchable list of the rmpc keys (rmpc ?)
 music delete            move the playing track to the trash (asks first), play the next one
@@ -65,26 +65,18 @@ def heart(rel, on):
 
 
 def love():
-    """rmpc L: love the selected songs (else the playing one). All loved already: back to neutral."""
-    files = [f for f in dict.fromkeys(os.environ.get("SELECTED_SONGS", "").splitlines()) if f]  # queue can hold a song twice
-    files = files or [f for f in [mpc("-f", "%file%", "current").strip()] if f]
-    if not files:
-        raise SystemExit("no song selected or playing")
-    undo = all(map(is_loved, files))
-    if len(files) > 1:  # a hovered folder sends all its songs
-        ask = subprocess.run(["fuzzel", "--dmenu", "--prompt", f"{'Un-love' if undo else 'Love'} {len(files)} songs? "],
-                             input="yes\nno\n", capture_output=True, text=True)
-        if ask.stdout.strip() != "yes":
-            return
-    for f in files:
-        if undo:
-            os.removexattr(os.path.join(ROOT, f), LOVED)
-        elif not is_loved(f):
-            os.setxattr(os.path.join(ROOT, f), LOVED, b"1")
-        heart(f, not undo)
-    what = os.path.basename(files[0]) if len(files) == 1 else f"{len(files)} songs"
-    subprocess.run(["rmpc", "remote", "status", "--timeout", "3000", ("Not loved: " if undo else "♥ Loved: ") + what],
-                   capture_output=True)
+    """rmpc L: love the playing song. Loved already: back to neutral."""
+    rel = mpc("-f", "%file%", "current").strip()
+    if not rel:
+        raise SystemExit("nothing is playing")
+    undo = is_loved(rel)
+    if undo:
+        os.removexattr(os.path.join(ROOT, rel), LOVED)
+    else:
+        os.setxattr(os.path.join(ROOT, rel), LOVED, b"1")
+    heart(rel, not undo)
+    subprocess.run(["rmpc", "remote", "status", "--timeout", "3000",
+                    ("Not loved: " if undo else "♥ Loved: ") + os.path.basename(rel)], capture_output=True)
 
 
 def find():
@@ -133,7 +125,7 @@ a          add selected song or folder to the end of the queue
 d          remove selected song from queue (Queue tab)
 D          clear the whole queue (Queue tab)
 F          find a song by any word (loved first; type ♥ for only loved)
-L          love the selected song (again = undo)
+L          love the playing song (again = undo)
 /          search the list on screen (n = next match)
 p          pause / play
 < >        previous / next song

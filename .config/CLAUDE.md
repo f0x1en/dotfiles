@@ -57,7 +57,7 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
 - Bass/treble (music only, 2026-12-21): PipeWire filter-chain sink `music_eq`
   (`~/.config/pipewire/pipewire.conf.d/music-eq.conf`), mpd `target "music_eq"`. `music eq bass|treble +1|-1|0`
   sets it live (rmpc `[ ]` bass, `{ }` treble, `=` flat), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
-- Songs are loved (`L` = `music love`, xattr `user.loved` on the file; plain `cp` drops it), hated (`C-t` trashes) or neutral.
+- Songs are loved (`L` = `music love`, the playing song, not the cursor, xattr `user.loved` on the file; plain `cp` drops it), hated (`C-t` trashes) or neutral.
   `F` lists loved first with `♥`. The queue's `♥` is a copy in mpd's sticker db (rmpc shows only stickers); `music watch` re-syncs it on start. The user does not want playlists.
 - Song deleted by mistake: it is in `~/.local/share/Trash` and its `.trashinfo` has the original path.
 - The old mpv TUI was removed. It is still in git history before commit `59ffff2`.
