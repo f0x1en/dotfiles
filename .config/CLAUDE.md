@@ -53,9 +53,11 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
 - `~/.local/bin/music` holds the extras: `find` (fuzzel box over all tags + filename, rmpc `F`), `shuffle` (reorders the songs after the current one,
   spreading each folder out), `delete` (fuzzel confirm, then `gio trash`), `watch`.
 - The user wants rmpc defaults kept. Only small tweaks: 2 tabs (Queue, Directories;
-  search is `F` = `music find`), `S`, `F` and `C-t` keys. No custom TUI. rmpc has no per-tab keys.
+  search is `F` = `music find`), `S`, `F`, `L` and `C-t` keys. No custom TUI. rmpc has no per-tab keys.
 - Bass/treble (music only, 2026-12-21): PipeWire filter-chain sink `music_eq`
   (`~/.config/pipewire/pipewire.conf.d/music-eq.conf`), mpd `target "music_eq"`. `music eq bass|treble +1|-1|0`
   sets it live (rmpc `[ ]` bass, `{ }` treble, `=` flat), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
+- Songs are loved (`L` = `music love`, paths in `~/.local/state/music-loved`), hated (`C-t` trashes) or neutral.
+  `F` lists loved first with `♥`. The user does not want playlists.
 - Song deleted by mistake: it is in `~/.local/share/Trash` and its `.trashinfo` has the original path.
 - The old mpv TUI was removed. It is still in git history before commit `59ffff2`.
