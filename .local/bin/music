@@ -59,6 +59,11 @@ def is_loved(rel):
         return False
 
 
+def heart(rel, on):
+    """Mirror the mark into mpd: rmpc's queue can only show stickers."""
+    subprocess.run(["mpc", "sticker", rel, *(["set", "loved", "♥"] if on else ["delete", "loved"])], capture_output=True)
+
+
 def love():
     """rmpc L: love the selected songs (else the playing one). All loved already: back to neutral."""
     files = [f for f in dict.fromkeys(os.environ.get("SELECTED_SONGS", "").splitlines()) if f]  # queue can hold a song twice
@@ -76,6 +81,7 @@ def love():
             os.removexattr(os.path.join(ROOT, f), LOVED)
         elif not is_loved(f):
             os.setxattr(os.path.join(ROOT, f), LOVED, b"1")
+        heart(f, not undo)
     what = os.path.basename(files[0]) if len(files) == 1 else f"{len(files)} songs"
     subprocess.run(["rmpc", "remote", "status", "--timeout", "3000", ("Not loved: " if undo else "♥ Loved: ") + what],
                    capture_output=True)
@@ -223,6 +229,9 @@ def watch():
         eq([])  # pipewire restart resets the EQ; this unit restarts with it
     except (SystemExit, subprocess.CalledProcessError) as e:
         print(e, file=sys.stderr)
+    for f in subprocess.run(["mpc", "listall"], capture_output=True, text=True).stdout.splitlines():
+        if is_loved(f):  # renamed files lose their sticker, not their mark
+            heart(f, True)
     cur = output_state()
     sub = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
     for line in sub.stdout:

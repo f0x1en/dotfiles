@@ -46,7 +46,7 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   `127.0.0.1:6600`). The system `mpd.service`/`mpd.socket` are disabled on purpose.
 - User units: `mpd`, `mpDris2` (MPRIS for playerctl), `music-watch` (pauses on headphone loss).
 - UI: rmpc v0.11.0, a GitHub release binary in `~/.local/bin` (not apt). install.sh pins it with sha256.
-  Config `~/.config/rmpc/config.ron`. Default theme: its named colors come from the kitty palette (README).
+  Config `~/.config/rmpc/config.ron`. Theme `themes/loved.ron` = default plus `♥` in the queue's Title column; its named colors come from the kitty palette (README).
   Good mode defaults (mpd keeps them): z repeat on, x random off (`S` shuffles), c consume off, v single off.
 - `mod+Shift+m` runs `~/.config/sway/scripts/music-toggle` (kitty titled `music`, scratchpad).
   `mod+F7/F8/F9` call `mpc`. `mod+F10` runs `music shuffle`.
@@ -58,6 +58,6 @@ Global rules in `~/.claude/CLAUDE.md` still apply.
   (`~/.config/pipewire/pipewire.conf.d/music-eq.conf`), mpd `target "music_eq"`. `music eq bass|treble +1|-1|0`
   sets it live (rmpc `[ ]` bass, `{ }` treble, `=` flat), saves `~/.local/state/music-eq`, shows a text slider in rmpc's status bar (`rmpc remote status`); `music watch` re-applies on start.
 - Songs are loved (`L` = `music love`, xattr `user.loved` on the file; plain `cp` drops it), hated (`C-t` trashes) or neutral.
-  `F` lists loved first with `♥`. The user does not want playlists.
+  `F` lists loved first with `♥`. The queue's `♥` is a copy in mpd's sticker db (rmpc shows only stickers); `music watch` re-syncs it on start. The user does not want playlists.
 - Song deleted by mistake: it is in `~/.local/share/Trash` and its `.trashinfo` has the original path.
 - The old mpv TUI was removed. It is still in git history before commit `59ffff2`.
