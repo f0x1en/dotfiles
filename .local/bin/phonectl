@@ -17,7 +17,7 @@ phonectl watch               desktop notification for new SMS and incoming calls
 
 WHO is a number or part of a contact name.
 """
-import re, subprocess, sys, threading, time
+import re, signal, subprocess, sys, threading, time
 
 
 def adb(*args, check=True):
@@ -250,12 +250,18 @@ def sim():
               f"  default for: {', '.join(s['roles']) or '-'}")
 
 
-def notify(title, body, actions=()):
-    """Desktop notification. With actions, returns the clicked action name (blocks until click or close)."""
+def notify(title, body, actions=(), over=None):
+    """Desktop notification. With actions, returns the clicked action name (blocks until click or close).
+    Setting the event `over` closes the popup."""
     args = ["notify-send", "-a", "phone", title, body] + [f"--action={a}={a.title()}" for a in actions]
     if actions:
         args += ["-u", "critical"]
-    return subprocess.run(args, capture_output=True, text=True).stdout.strip()
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    while over and p.poll() is None:
+        if over.wait(0.2):
+            p.send_signal(signal.SIGINT)  # notify-send closes its popup on SIGINT
+            break
+    return p.communicate()[0].strip()
 
 
 def new_sms(after):
@@ -274,9 +280,11 @@ def call_state():
     return (int(state[1]) if state else 0), (number[1] if number else "")
 
 
-def on_ring(number):
+def on_ring(number, over):
     who = name_of(number) if number else "unknown number"
-    act = notify("Incoming call", who, actions=("answer", "hangup"))
+    if over.is_set():
+        return  # the call ended during the contact lookup
+    act = notify("Incoming call", who, actions=("answer", "hangup"), over=over)
     if act == "answer":
         adb("input", "keyevent", "KEYCODE_CALL")
     elif act == "hangup":
@@ -284,7 +292,7 @@ def on_ring(number):
 
 
 def watch():
-    last, ringing = None, False
+    last, ringing, over = None, False, threading.Event()
     while True:
         try:
             t = time.monotonic()
@@ -301,7 +309,10 @@ def watch():
                 last = i
             state, number = call_state()
             if state == 1 and not ringing:
-                threading.Thread(target=on_ring, args=(number,), daemon=True).start()
+                over = threading.Event()
+                threading.Thread(target=on_ring, args=(number, over), daemon=True).start()
+            elif state != 1:
+                over.set()  # answered, declined or missed: close the popup
             ringing = state == 1
         except subprocess.CalledProcessError:
             pass  # cable pulled mid-poll: wait-for-device catches it next round
