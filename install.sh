@@ -173,9 +173,13 @@ resolve_packages() {
     done
 }
 resolve_packages <"$tmp/packages.txt" >"$tmp/wanted.txt"
-# Artix keeps the runit service files in separate packages.
-if [ "$PROFILE" = desktop ] && [ -d /etc/runit/sv ]; then
-    printf '%s\n' dbus-runit elogind-runit networkmanager-runit bluez-runit >>"$tmp/wanted.txt"
+# Artix keeps the service files in separate packages, one per init system.
+if [ "$PROFILE" = desktop ] && [ "${ID:-}" = artix ]; then
+    if [ -d /etc/runit/sv ]; then init=runit
+    elif command -v rc-update >/dev/null 2>&1; then init=openrc
+    else die "Artix: only runit and OpenRC are supported."
+    fi
+    printf "%s-$init\n" dbus elogind networkmanager bluez >>"$tmp/wanted.txt"
 fi
 [ -s "$tmp/wanted.txt" ] || die "The package manifest is empty."
 
@@ -496,11 +500,10 @@ enable_system_services() {
     svc_enable NetworkManager
     case "$INIT" in
         systemd) svc_enable bluetooth ;;
-        openrc) svc_enable bluetooth ;;
-        runit) svc_enable bluetoothd ;;
+        *) svc_enable bluetoothd ;;
     esac
     # Artix has elogind; its package enables the service.
-    [ -d /etc/runit/sv/elogind ] && return 0
+    if [ -d /etc/runit/sv/elogind ] || [ -e /etc/init.d/elogind ]; then return 0; fi
     # No logind: Sway gets the seat from seatd, open to the seat group.
     if [ "$INIT" != systemd ] && command -v seatd >/dev/null 2>&1; then
         svc_enable seatd

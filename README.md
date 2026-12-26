@@ -164,8 +164,8 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 ## Quick setup
 
 Works on Debian/Ubuntu, Arch, Fedora, openSUSE and Void, and on distros
-based on them (Mint, Pop!_OS, Artix, Manjaro, EndeavourOS, Nobara and so on), with
-systemd, OpenRC or runit.
+based on them (Mint, Pop!_OS, Artix, Manjaro, EndeavourOS and so on), with
+systemd or runit; Artix with runit or OpenRC.
 
 1. Install git and curl, and get `sudo` for your user:
 
