@@ -161,6 +161,11 @@ phone-on() {
     BG_LOG="$HOME/.local/state/phone.log" run-bg scrcpy $SCRCPY_OPTS
 }
 
+# Phone sound only, no window
+phone-audio() {
+    BG_LOG="$HOME/.local/state/phone.log" run-bg scrcpy --no-window --no-video --audio-source=output
+}
+
 # omniroute
 omniroute-on() {
     BG_LOG="$HOME/.local/state/omniroute.log" run-bg omniroute
@@ -195,7 +200,7 @@ alias nvrun='__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia'
 
 # scrcpy / omniroute
 alias phone='scrcpy $SCRCPY_OPTS'
-alias phone-off='pkill -f "scrcpy -Sw"'
+alias phone-off='pkill -f "scrcpy (-Sw|--no-window --no-video --audio-source=output)"'
 alias omniroute-off='pkill -f omniroute'
 
 # apt proxy toggle (/etc/apt/apt.conf.d/95proxy)
