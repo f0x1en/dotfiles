@@ -102,8 +102,8 @@ bindsym --to-code $mod+F9 exec mpc -q next
 bindsym --to-code $mod+F10 exec ~/.local/bin/music shuffle
 # Files (yazi)
 bindsym --to-code $mod+e exec ~/.config/sway/scripts/term-here --title files yazi
-# Telegram
-bindsym --to-code $mod+t exec telegram-desktop
+# Telegram: on this workspace: close to tray; on another: focus; in tray or not running: open
+bindsym --to-code $mod+t exec swaymsg -q '[app_id="^org.telegram.desktop$" workspace=__focused__] kill' || swaymsg -q '[app_id="^org.telegram.desktop$"] focus' || telegram-desktop
 # Toggle status bar (waybar hides on SIGUSR1)
 bindsym --to-code $mod+Ctrl+b exec pkill -SIGUSR1 -x waybar
 # Clipboard
