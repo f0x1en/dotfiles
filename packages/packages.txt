@@ -43,6 +43,8 @@ yazi                            fedora=copr:lihaohong/yazi:yazi gentoo=guru:app-
 btop                            gentoo=sys-process/btop
 tealdeer                        fedora=- gentoo=guru:app-misc/tealdeer
 aria2                           gentoo=net-misc/aria2
+psmisc                          gentoo=sys-process/psmisc
+procps                          arch=procps-ng fedora=procps-ng gentoo=sys-process/procps void=procps-ng
 sqlite3                         arch=sqlite fedora=sqlite gentoo=dev-db/sqlite void=sqlite
 
 [desktop]

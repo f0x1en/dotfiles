@@ -15,7 +15,7 @@ import fcntl, functools, html, os, re, shlex, socket, subprocess, sys, tempfile,
 from concurrent.futures import ThreadPoolExecutor
 
 # the same servers answer under several domains; old ones die, new ones get linked from the .html pages
-SEED_DOMAINS = ["karyaabi-archivemarkazi.top", "fardadkhodro-host.top"]
+SEED_DOMAINS = ["isfahan-metrohash.icu", "karyaabi-archivemarkazi.top", "fardadkhodro-host.top"]
 DOMAINS = os.path.expanduser("~/.cache/serial/domains.txt")  # domains learned later
 HOST = re.compile(r"https?://dls\d*\.((?:[a-z0-9-]+\.)+[a-z]{2,})", re.I)
 INDEX = os.path.expanduser("~/.cache/serial/index.tsv")
