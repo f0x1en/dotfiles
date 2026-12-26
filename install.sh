@@ -66,7 +66,7 @@ fi
 # Distro family picks the package manager and the name column in packages.txt.
 case " ${ID:-} ${ID_LIKE:-} " in
     *" debian "*|*" ubuntu "*) FAMILY=debian ;;
-    *" arch "*) FAMILY=arch ;;
+    *" arch "*|*" artix "*) FAMILY=arch ;;
     *" fedora "*|*" rhel "*) FAMILY=fedora ;;
     *" gentoo "*) FAMILY=gentoo ;;
     *" suse "*|*" opensuse "*|*" opensuse-tumbleweed "*) FAMILY=suse ;;
