@@ -1,8 +1,13 @@
 #!/bin/sh
-# v2rayn-show (mod+Shift+v): show v2rayN, never start a second copy.
-# Window open: focus it. Hidden in the tray: activate its tray icon, then focus.
+# v2rayn-show (mod+Shift+v): toggle v2rayN, never start a second copy.
+# Window on screen: hide it to the tray (the proxy keeps running), go back to the last workspace.
+# Window on another workspace: focus it. Hidden in the tray: activate its tray icon, then focus.
 # Not running: start it.
-swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0
+visible=$(swaymsg -t get_tree |
+    jq '[.. | objects | select(.window_properties?.class? == "v2rayN" and .visible)] | length')
+if [ "$visible" = 0 ]; then
+    swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0
+fi
 pid=$(pgrep -x -f /opt/v2rayN/v2rayN | head -n 1)
 if [ -z "$pid" ]; then
     exec /usr/bin/v2rayn
@@ -12,6 +17,11 @@ sni=$(busctl --user list --no-pager --acquired |
     awk -v p="org.kde.StatusNotifierItem-$pid-" 'index($1, p) == 1 { print $1 }' | tail -n 1)
 busctl --user call "$sni" /StatusNotifierItem \
     org.kde.StatusNotifierItem Activate ii 0 0
+if [ "$visible" != 0 ]; then
+    swaymsg -t get_workspaces | jq -e 'any(.focused and .name == "9")' >/dev/null &&
+        swaymsg -q workspace back_and_forth
+    exit 0
+fi
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     swaymsg -q '[class=v2rayN] focus' 2>/dev/null && exit 0
     sleep 0.2

@@ -96,7 +96,7 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 | `Mod + T` | Open Telegram |
 | `Mod + X` | Run a command |
 | `Mod + Shift + O` | Display mode menu (kanshi profiles) |
-| `Mod + Shift + V` | Show v2rayN (proxy) |
+| `Mod + Shift + V` | Show or hide v2rayN (proxy) |
 | `Mod + Shift + M` | Show or hide music (rmpc) |
 | `Mod + Ctrl + B` | Toggle Waybar |
 | `Mod + Space` | Switch keyboard layout (us / ir) |
