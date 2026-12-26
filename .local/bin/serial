@@ -11,7 +11,7 @@ switches when one domain dies.
 Keys: type to search, Enter open folder / download, ../ back, Tab mark, ctrl-a mark all, Esc quit.
 Everything happens in one fzf window: Enter runs `serial --enter`, which reloads it with `serial --ls`.
 """
-import fcntl, functools, html, os, re, shlex, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request
+import fcntl, functools, gzip, html, os, re, shlex, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 # the same servers answer under several domains; old ones die, new ones get linked from the .html pages
@@ -373,6 +373,38 @@ def rebuild():
         build_index(read_titles=True)
 
 
+# the site's own lists: every title with its links, also folders the server listings do not show
+ARCHIVES = ["donyaye_serial_all_archive.html", "top_5000_movies.html", "top_1000_series.html"]
+LINK = re.compile(r'href="https?://(dls\d*)\.[^/"]+(/[^"]*?/(?:series|movie)[^/"]*/(?:(?:19|20)\d\d/)?[^/"]+/)', re.I)
+
+
+def fetch_archive(name, servers):
+    """The page from the first server that has it; compressed, because it is up to 14 MB."""
+    for s in servers:
+        try:
+            req = urllib.request.Request(s + name, headers={"Accept-Encoding": "gzip"})
+            with OPENER.open(req, timeout=60) as r:
+                raw = r.read()
+            page = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8", "replace")
+            if "<h3>" in page:  # some servers hold only a "see our Telegram channel" stub
+                return page
+        except (OSError, EOFError):  # not on this server, or cut off
+            pass
+    print(f"serial: could not read {name}", file=sys.stderr)
+    return ""
+
+
+def parse_archive(page):
+    """Return {(server label, path): title}."""
+    out = {}
+    for block in page.split("<h3>")[1:]:
+        title = re.sub(r"^\d+\. ", "", html.unescape(block.split("</h3>")[0]))
+        title = re.sub(r"[^\w'&!-]+", ".", title).strip(".")
+        for label, path in LINK.findall(block):
+            out[label.lower(), urllib.parse.unquote(html.unescape(path))] = title
+    return out
+
+
 def build_index(read_titles=False):
     """Write lines 'title<TAB>dlsN/category<TAB>url' for every show and movie folder on every server."""
     global OPENER
@@ -398,6 +430,21 @@ def build_index(read_titles=False):
         folders = [f for f in folders if "/movie" not in f[1]]
         for (u, w), entries in zip(years, pool.map(try_listing, [u for u, _ in years])):
             folders += [(u + n, w) for n, _ in entries if n.endswith("/")]
+        listed = {urllib.parse.unquote(u) for u, _ in folders}
+        hosts = {host_of(s).split(".")[0]: host_of(s) for s in servers}
+        for page in pool.map(lambda n: fetch_archive(n, servers), ARCHIVES):
+            for (label, path), title in parse_archive(page).items():
+                last = path.rstrip("/").rsplit("/", 1)[1]
+                if title and re.fullmatch(r"tt\d+", last):
+                    names[last] = title
+                url = f"https://{hosts.get(label)}{path}"
+                if label in hosts and url not in listed:
+                    listed.add(url)
+                    where = label + "/" + next(p for p in path.split("/") if re.match("series|movie", p, re.I))
+                    folders.append((urllib.parse.quote(url, safe=":/"), where))
+        with open(NAMES + ".new", "w") as f:
+            f.write("".join(f"{i}\t{t}\n" for i, t in names.items()))
+        os.replace(NAMES + ".new", NAMES)
         ids = {u: u.rstrip("/").rsplit("/", 1)[1] for u, _ in folders}
         todo = [u for u, i in ids.items() if re.fullmatch(r"tt\d+", i) and i not in names]
         if not folders:
@@ -483,6 +530,10 @@ def selftest():
     assert clean("Some.Show.720p.x.mkv") == "Some.Show"
     assert HOST.findall('<a href="https://dls7.new-host.top/x">') == ["new-host.top"]
     assert HOST.findall("https://dls.a-b.top/ https://t.me/x https://daramet.com") == ["a-b.top"]
+    page = """<h3>1. Weekend 2011</h3><p><a href="https://dls7.x.icu/DonyayeSerial/movies/2011/tt1714210/SoftSub/W.mkv">
+    <h3>2. Sand Land: The Series</h3><a href="https://dls5.x.icu/dl8/DonyayeSerial/series4/tt29958256/SoftSub/S01/480p">"""
+    assert parse_archive(page) == {("dls7", "/DonyayeSerial/movies/2011/tt1714210/"): "Weekend.2011",
+                                   ("dls5", "/dl8/DonyayeSerial/series4/tt29958256/"): "Sand.Land.The.Series"}, parse_archive(page)
     os.environ.pop("FZF_SELECT_COUNT", None)
     assert enter("https://h/a.mkv") == "accept"
     assert enter("https://h/DonyayeSerial/series/A%20B/").startswith("change-prompt~A B/ > ~+") and "--ls" in enter("https://h/x/")
