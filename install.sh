@@ -196,6 +196,10 @@ resolve_packages() {
     done
 }
 resolve_packages <"$tmp/packages.txt" >"$tmp/wanted.txt"
+# Artix keeps the runit service files in separate packages.
+if [ "$PROFILE" = desktop ] && [ -d /etc/runit/sv ]; then
+    printf '%s\n' dbus-runit elogind-runit networkmanager-runit bluez-runit >>"$tmp/wanted.txt"
+fi
 [ -s "$tmp/wanted.txt" ] || die "The package manifest is empty."
 
 say "Installing $FAMILY packages ($PROFILE profile)..."
@@ -495,7 +499,8 @@ install_local_overrides() {
 has_systemd() { [ -d /run/systemd/system ]; }
 if has_systemd; then INIT=systemd
 elif command -v rc-update >/dev/null 2>&1; then INIT=openrc
-elif [ -d /etc/sv ] && [ -d /var/service ]; then INIT=runit
+elif [ -d /etc/runit/sv ]; then INIT=runit SV=/etc/runit/sv ENABLED=/etc/runit/runsvdir/default  # Artix
+elif [ -d /etc/sv ] && [ -d /var/service ]; then INIT=runit SV=/etc/sv ENABLED=/var/service  # Void
 else INIT=none
 fi
 
@@ -504,7 +509,7 @@ svc_enable() {
     case "$INIT" in
         systemd) as_root systemctl enable --now "$1.service" >/dev/null 2>&1 ;;
         openrc) as_root rc-update add "$1" default >/dev/null 2>&1 && as_root rc-service "$1" start >/dev/null 2>&1 ;;
-        runit) [ -d "/etc/sv/${2:-$1}" ] && { [ -e "/var/service/${2:-$1}" ] || as_root ln -s "/etc/sv/${2:-$1}" /var/service/; } ;;
+        runit) [ -d "$SV/${2:-$1}" ] && { [ -e "$ENABLED/${2:-$1}" ] || as_root ln -s "$SV/${2:-$1}" "$ENABLED/"; } ;;
         *) false ;;
     esac || warn "Could not enable the $1 service ($INIT)."
 }
@@ -517,6 +522,8 @@ enable_system_services() {
         openrc) svc_enable bluetooth ;;
         runit) svc_enable bluetoothd ;;
     esac
+    # Artix has elogind; its package enables the service.
+    [ -d /etc/runit/sv/elogind ] && return 0
     # No logind: Sway gets the seat from seatd, open to the seat group.
     if [ "$INIT" != systemd ] && command -v seatd >/dev/null 2>&1; then
         svc_enable seatd
@@ -557,18 +564,19 @@ install_killswitch() {
     {
         as_root install -d -m 755 /etc/nftables.d &&
         as_root install -m 644 "$tmp/claude-killswitch.nft" /etc/nftables.d/claude-killswitch.nft &&
-        case "$INIT" in
+        case "$INIT${SV:-}" in
             systemd)
                 as_root install -m 644 "$src/claude-killswitch.service" /etc/systemd/system/claude-killswitch.service &&
                 as_root systemctl daemon-reload &&
                 as_root systemctl enable --now claude-killswitch.service ;;
-            openrc)
-                # The "local" service runs /etc/local.d/*.start at boot.
+            openrc|runit/etc/runit/sv)
+                # The "local" service (OpenRC) or runit stage 2 (Artix) runs /etc/local.d/*.start at boot.
                 printf '#!/bin/sh\n%s -f /etc/nftables.d/claude-killswitch.nft\n' "$nft" >"$tmp/ks.start" &&
+                as_root install -d -m 755 /etc/local.d &&
                 as_root install -m 755 "$tmp/ks.start" /etc/local.d/claude-killswitch.start &&
-                as_root rc-update add local default >/dev/null &&
+                { [ "$INIT" = runit ] || as_root rc-update add local default >/dev/null; } &&
                 as_root "$nft" -f /etc/nftables.d/claude-killswitch.nft ;;
-            runit)
+            runit*)
                 # Void runs /etc/rc.local at the end of boot.
                 line="$nft -f /etc/nftables.d/claude-killswitch.nft"
                 { grep -qxF "$line" /etc/rc.local 2>/dev/null ||

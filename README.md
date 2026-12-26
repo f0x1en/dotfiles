@@ -164,7 +164,7 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 ## Quick setup
 
 Works on Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo and Void, and on distros
-based on them (Mint, Pop!_OS, Manjaro, EndeavourOS, Nobara and so on), with
+based on them (Mint, Pop!_OS, Artix, Manjaro, EndeavourOS, Nobara and so on), with
 systemd, OpenRC or runit.
 
 1. Install git and curl, and get `sudo` for your user:
@@ -257,7 +257,7 @@ proxy by itself when it answers. Use another proxy with
    traffic to Anthropic, so `claude` only works through the proxy at
    `127.0.0.1:10808` (the `claude()` function in `.zshrc`). Start that proxy
    first, or remove the rule: `sudo systemctl disable --now claude-killswitch`.
-   OpenRC: `/etc/local.d/claude-killswitch.start`; runit: a line in `/etc/rc.local`.
+   OpenRC and Artix runit: `/etc/local.d/claude-killswitch.start`; Void: a line in `/etc/rc.local`.
 
 Failed or skipped steps are listed again at the end of the run. The installer
 does not remove packages or configure API keys or credentials.
