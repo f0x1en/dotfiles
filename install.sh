@@ -68,17 +68,15 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *" debian "*|*" ubuntu "*) FAMILY=debian ;;
     *" arch "*|*" artix "*) FAMILY=arch ;;
     *" fedora "*|*" rhel "*) FAMILY=fedora ;;
-    *" gentoo "*) FAMILY=gentoo ;;
     *" suse "*|*" opensuse "*|*" opensuse-tumbleweed "*) FAMILY=suse ;;
     *" void "*) FAMILY=void ;;
-    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo, Void and their derivatives. Add a column for it in packages/packages.txt." ;;
+    *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Void and their derivatives. Add a column for it in packages/packages.txt." ;;
 esac
 
 case "$FAMILY" in
     debian) git_hint="sudo apt-get install git" ;;
     arch) git_hint="sudo pacman -S git" ;;
     fedora) git_hint="sudo dnf install git" ;;
-    gentoo) git_hint="sudo emerge dev-vcs/git" ;;
     suse) git_hint="sudo zypper install git" ;;
     void) git_hint="sudo xbps-install git" ;;
 esac
@@ -115,20 +113,6 @@ case "$FAMILY" in
         pkg_known() { dnf -q repoquery --available "$1" 2>/dev/null | grep -q .; }
         pkg_install() { as_root dnf install -y "$@"; }
         ;;
-    gentoo)
-        repo=$(portageq get_repo_path / gentoo 2>/dev/null || printf /var/db/repos/gentoo)
-        pkg_refresh() { [ -d "$repo/sys-apps" ] || as_root emerge --sync; }
-        pkg_known() {
-            case "$1" in
-                guru:*) [ -d "$(portageq get_repo_path / guru 2>/dev/null)/${1#guru:}" ] ;;
-                *) [ -d "$repo/$1" ] ;;
-            esac
-        }
-        pkg_install() {
-            say "Gentoo builds from source: the desktop set takes hours."
-            as_root emerge --noreplace --ask=n "$@"
-        }
-        ;;
     suse)
         pkg_refresh() { as_root zypper --non-interactive refresh; }
         # -C: zypper matches names case-insensitively, but install wants the exact case.
@@ -144,13 +128,6 @@ esac
 
 # Extra repos a package line can ask for (see the header of packages.txt).
 enable_extra_repos() {
-    if grep -q '^guru:' "$1"; then
-        say "Enabling the GURU overlay..."
-        { command -v eselect >/dev/null 2>&1 && eselect repository list >/dev/null 2>&1 ||
-            as_root emerge --noreplace --ask=n app-eselect/eselect-repository; } &&
-            as_root eselect repository enable guru &&
-            as_root emaint sync -r guru || warn "Could not enable the GURU overlay."
-    fi
     if grep -q '^copr:' "$1"; then
         as_root dnf install -y dnf-command\(copr\) >/dev/null 2>&1 || true
         for project in $(sed -n 's/^copr:\([^:]*\):.*/\1/p' "$1" | sort -u); do
@@ -226,8 +203,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-# Strip the repo markers: emerge wants the bare atom, dnf the bare name.
-set -- $(printf '%s\n' "$@" | sed -e 's/^guru://' -e 's/^copr:[^:]*://')
+# Strip the repo marker: dnf wants the bare name.
+set -- $(printf '%s\n' "$@" | sed 's/^copr:[^:]*://')
 pkg_install "$@" || die "Package installation failed."
 
 install_aur() {

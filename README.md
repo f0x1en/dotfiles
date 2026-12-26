@@ -6,7 +6,7 @@ Debian dotfiles for a keyboard-driven Sway desktop with Zsh, Neovim and Kitty.
 
 | Category | Tools |
 |---|---|
-| OS | Debian (also Arch, Fedora, openSUSE, Gentoo, Void via `install.sh`) |
+| OS | Debian (also Arch, Fedora, openSUSE, Void via `install.sh`) |
 | Window manager | Sway |
 | Status bar | Waybar |
 | Notifications | mako |
@@ -163,7 +163,7 @@ Mouse support and Vim-style copy mode are enabled. Plugins are managed by TPM.
 
 ## Quick setup
 
-Works on Debian/Ubuntu, Arch, Fedora, openSUSE, Gentoo and Void, and on distros
+Works on Debian/Ubuntu, Arch, Fedora, openSUSE and Void, and on distros
 based on them (Mint, Pop!_OS, Artix, Manjaro, EndeavourOS, Nobara and so on), with
 systemd, OpenRC or runit.
 
@@ -175,7 +175,6 @@ systemd, OpenRC or runit.
    | Arch | `sudo pacman -S git curl` |
    | Fedora | `sudo dnf install git curl` |
    | openSUSE | `sudo zypper install git curl` |
-   | Gentoo | `sudo emerge dev-vcs/git net-misc/curl` |
    | Void | `sudo xbps-install git curl` |
 
 2. Download the installer:
@@ -204,16 +203,15 @@ proxy by itself when it answers. Use another proxy with
 ### Per distro
 
 - Packages come from `packages/packages.txt`: Debian names, plus the Arch,
-  Fedora, openSUSE, Gentoo and Void name where it differs. A name the distro does
+  Fedora, openSUSE and Void name where it differs. A name the distro does
   not have is skipped with a warning, and the run goes on. Fix a wrong name there.
 - Tools missing from the main repos come from the distro's extra repos, enabled
-  by the installer: the AUR on Arch (built with `makepkg`, as your user), the
-  GURU overlay on Gentoo, COPR on Fedora (`yazi`, `scrcpy`).
-- Still not packaged anywhere on that distro, so skipped: `wlrctl` and `mpdris2`
-  on Gentoo; `tealdeer` on Fedora; a few fonts and OCR languages. `yazi` also
+  by the installer: the AUR on Arch (built with `makepkg`, as your user) and
+  COPR on Fedora (`yazi`, `scrcpy`).
+- Still not packaged anywhere on that distro, so skipped: `tealdeer` on
+  Fedora; a few fonts and OCR languages. `yazi` also
   comes from its GitHub release when no package exists.
 - Debian 13 (trixie): `cargo` is 1.85, so `wiremix` gets a newer Rust through rustup.
-- Gentoo builds from source: the desktop set takes hours. Try `--cli` first.
 - Init systems: system services (NetworkManager, bluetooth, and seatd where
   there is no logind) are enabled for systemd, OpenRC or runit. Without systemd,
   Sway starts ssh-agent, PipeWire, mpd and music-watch itself
