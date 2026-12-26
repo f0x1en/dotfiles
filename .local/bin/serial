@@ -8,9 +8,10 @@ serial resume     continue unfinished downloads; add a new link if every known d
 Servers: dls, dls1..dls20 on every known domain. New domains are learned from the .html pages
 on the servers, the site's Telegram channel and pasted links. Filtered domains are skipped. Downloads list the file on every domain, so aria2c
 switches when one domain dies.
-Keys: type to search, Enter open folder / download, Tab mark, ctrl-a mark all, Esc quit.
+Keys: type to search, Enter open folder / download, ../ back, Tab mark, ctrl-a mark all, Esc quit.
+Everything happens in one fzf window: Enter runs `serial --enter`, which reloads it with `serial --ls`.
 """
-import fcntl, functools, html, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
+import fcntl, functools, html, os, re, shlex, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 # the same servers answer under several domains; old ones die, new ones get linked from the .html pages
@@ -20,6 +21,8 @@ HOST = re.compile(r"https?://dls\d*\.((?:[a-z0-9-]+\.)+[a-z]{2,})", re.I)
 INDEX = os.path.expanduser("~/.cache/serial/index.tsv")
 REBUILD_LOG = os.path.expanduser("~/.cache/serial/rebuild.log")
 NAMES = os.path.expanduser("~/.cache/serial/names.tsv")  # IMDb id -> title, kept forever
+LIST = "LIST"  # stands for the show list where a folder url is expected
+ME = f"{shlex.quote(sys.executable)} {shlex.quote(os.path.abspath(__file__))}"
 DOWNLOADS = os.path.expanduser("~/.cache/serial/downloads.tsv")  # url -> folder, read by resume
 DEFAULT_DIR = os.path.expanduser("~/Videos")
 # direct connection: no proxy, ignore *_proxy env vars
@@ -45,6 +48,10 @@ def parse(page):
 def fetch(url, timeout=30, limit=None):
     with OPENER.open(url, timeout=timeout) as r:
         return r.read(limit).decode("utf-8", "replace")
+
+
+def host_of(url):
+    return urllib.parse.urlparse(url).hostname or ""
 
 
 @functools.lru_cache(None)
@@ -110,14 +117,18 @@ def mirrors(url):
 def listing_any(url):
     """List url; if its domain is dead, try the same path on the other domains. Returns (url, entries)."""
     err = None
-    for u in mirrors(url):
-        try:
-            return u, listing(u)
-        except Exception as e:
-            err = err or e
+    # url alone first: looking up every other domain takes seconds
+    for urls in (lambda: [url], lambda: mirrors(url)):
+        for u in urls():
+            if filtered(host_of(u)) or (err and u == url):
+                continue
+            try:
+                return u, listing(u)
+            except Exception as e:
+                err = err or e
     if learn_from_channel():
         return listing_any(url)
-    raise err
+    raise err or OSError("every known domain is blocked. Get a link from @donyayeserialbot and run: serial <link>")
 
 
 def find_servers(pool):
@@ -160,12 +171,88 @@ def files_under(url, name):
     return found
 
 
-def fzf(lines, prompt):
-    r = subprocess.run(
-        ["fzf", "--multi", "--prompt", prompt, "--bind", "ctrl-a:select-all",
-         "--header", "Enter open/download | Tab mark | ctrl-a all | Esc quit"],
-        input="\n".join(lines), stdout=subprocess.PIPE, text=True)
-    return [l for l in r.stdout.splitlines() if l]
+def ls(url):
+    """Print the rows of one fzf screen: name, size, url. LIST is the show list."""
+    if url == LIST:
+        with open(INDEX) as f:
+            print(f.read(), end="")
+        return
+    parent = urllib.parse.urljoin(url, "../")
+    # a show or movie goes back to the list, not to its category folder
+    up = LIST if in_index(url) or parent.endswith("/DonyayeSerial/") else parent
+    print(f"../\t\t{up}", flush=True)
+    try:
+        url, entries = cached_listing(url)
+    except Exception as e:
+        print(f"cannot open {urllib.parse.unquote(url)}: {e}\t\t{up}", flush=True)
+        rebuild_in_background()
+        return
+    for n, size in entries:
+        print(f"{urllib.parse.unquote(n)}\t{size}\t{url + n}")
+    sys.stdout.flush()
+    # the rows are on screen: load the subfolders now, so the next Enter is instant
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(preload, [url + n for n, _ in entries if n.endswith("/")][:12]))
+
+
+def in_index(url):
+    path = urllib.parse.urlparse(url).path
+    with open(INDEX) as f:
+        return any(urllib.parse.urlparse(l.rstrip("\n").rsplit("\t", 1)[-1]).path == path for l in f if path in l)
+
+
+def cached_listing(url):
+    """listing_any, kept in a folder that lives as long as the fzf window."""
+    path = os.path.join(os.environ["SERIAL_CACHE"], urllib.parse.quote(url, safe="")[-250:])
+    if os.path.exists(path):
+        with open(path) as f:
+            real, *rows = f.read().split("\n")
+        return real, [tuple(r.split("\t")) for r in rows]
+    real, entries = listing_any(url)
+    # write then rename: fzf kills this process when you move on
+    with tempfile.NamedTemporaryFile("w", dir=os.environ["SERIAL_CACHE"], delete=False) as f:
+        f.write("\n".join([real] + ["\t".join(e) for e in entries]))
+    os.replace(f.name, path)
+    return real, entries
+
+
+def preload(url):
+    try:
+        cached_listing(url)
+    except Exception:  # shown when the folder is opened
+        pass
+
+
+def enter(url):
+    """Print the fzf action for Enter on a row."""
+    if os.environ.get("FZF_SELECT_COUNT", "0") != "0" or not (url == LIST or url.endswith("/")):
+        return "accept"
+    return f"change-prompt~{prompt(url)}~+clear-query+first+reload:{ME} --ls {shlex.quote(url)}"
+
+
+def prompt(url):
+    if url == LIST:
+        return "show > "
+    path = urllib.parse.unquote(urllib.parse.urlparse(url).path).replace("~", "")
+    return re.sub(r"^/DonyayeSerial/[^/]+/", "", path) + " > "
+
+
+def browse(url):
+    """One fzf window from the show list down to the files; returns the picked urls."""
+    with tempfile.TemporaryDirectory(prefix="serial-") as cache:
+        env = {**os.environ, "SERIAL_CACHE": cache}
+        rows = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--ls", url], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, env=env)
+        r = subprocess.run(
+            ["fzf", "-i", "--multi", "--delimiter", "\t", "--with-nth", "1,2", "--prompt", prompt(url),
+             "--bind", "ctrl-a:select-all", "--bind", f"enter:transform:{ME} --enter {{3}}",
+             "--header", "Enter open/download | ../ back | Tab mark | ctrl-a all | Esc quit"],
+            stdin=rows.stdout, stdout=subprocess.PIPE, text=True, env=env)
+        rows.stdout.close()
+        rows.terminate()
+        rows.wait()
+    picked = [l.split("\t") for l in r.stdout.splitlines()]
+    return [p[-1] for p in picked if p[0] != "../"]
 
 
 def download(urls, start_name):
@@ -243,10 +330,14 @@ def title_of(url):
     return ""
 
 
+def wait_until_idle():
+    """Wait while aria2c or fzf runs: thousands of small requests slow downloads and browsing down."""
+    while subprocess.run(["pgrep", "-x", "aria2c|fzf"], stdout=subprocess.DEVNULL).returncode == 0:
+        time.sleep(10)
+
+
 def title_when_idle(url):
-    """title_of, but wait while aria2c runs: thousands of small requests slow downloads down."""
-    while subprocess.run(["pgrep", "-x", "aria2c"], stdout=subprocess.DEVNULL).returncode == 0:
-        time.sleep(30)
+    wait_until_idle()
     return title_of(url)
 
 
@@ -277,6 +368,8 @@ def rebuild():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
+        time.sleep(5)  # let the fzf window that started this job open first
+        wait_until_idle()
         build_index(read_titles=True)
 
 
@@ -341,64 +434,40 @@ def titles():
         return dict(l.rstrip("\n").split("\t", 1) for l in f if "\t" in l)
 
 
-def pick_show():
+def refresh_list():
     if "--refresh" in sys.argv or not os.path.exists(INDEX):
         print("serial: updating show list from all servers...", file=sys.stderr)
         build_index()
     elif time.time() - os.path.getmtime(INDEX) > 86400:
         rebuild_in_background()
-    with open(INDEX) as f:
-        r = subprocess.run(["fzf", "--delimiter", "\t", "--with-nth", "1,2", "--prompt", "show > "],
-                           stdin=f, stdout=subprocess.PIPE, text=True)
-    return r.stdout.strip().split("\t")[-1] if r.stdout.strip() else None
 
 
 def main():
     if sys.argv[1:] == ["--rebuild"]:
         return rebuild()
+    if sys.argv[1:2] == ["--ls"]:
+        return ls(sys.argv[2])
+    if sys.argv[1:2] == ["--enter"]:
+        return print(enter(sys.argv[2]))
     args = [a for a in sys.argv[1:] if a != "--refresh"]
     learn_domains(" ".join(args))
     if args[:1] == ["resume"]:
         return resume()
-    url = args[0] if args else pick_show()
-    refreshed = "--refresh" in sys.argv
-    while url:
-        url = url if url.endswith("/") else url + "/"
-        try:
-            url, entries = listing_any(url)
-        except Exception as e:
-            if args or refreshed:
-                sys.exit(f"serial: cannot open {urllib.parse.unquote(url)}: {e}\n"
-                         "Get a new link from @donyayeserialbot and run: serial <link>")
-            print(f"serial: {urllib.parse.unquote(url)} is gone, updating the show list", file=sys.stderr)
-            refreshed = True
-            build_index()
-            url = pick_show()
-            continue
-        names = {urllib.parse.unquote(n): n for n, _ in entries}
-        sizes = dict(entries)
-        lines = ["../"] + [f"{d}\t{sizes[n]}" if sizes[n] else d for d, n in names.items()]
-        picked = [l.split("\t")[0] for l in fzf(lines, urllib.parse.unquote(url) + " > ")]
-        if not picked:
-            return
-        if picked == ["../"]:
-            url = urllib.parse.urljoin(url, "../")
-            continue
-        picked = [names[p] for p in picked if p != "../"]
-        if len(picked) == 1 and picked[0].endswith("/"):
-            url += picked[0]
-            continue
-        files = [f for p in picked for f in files_under(url, p)]
-        print("\n".join(urllib.parse.unquote(n) for _, n in files))
-        parts = urllib.parse.unquote(urllib.parse.urlparse(url).path).strip("/").split("/")
-        # name the folder after the show: the part after series/ or movies/, else the current folder
-        kind = next((i for i, p in enumerate(parts[:-1]) if p.startswith(("series", "movie"))), None)
-        folder = parts[kind + 1] if kind is not None else parts[-1]
-        if kind is not None and re.fullmatch(r"(19|20)\d\d", folder) and kind + 2 < len(parts):  # movies: year/tt-id/
-            folder = parts[kind + 2]
-        folder = titles().get(folder, folder)
-        download([u for u, _ in files], folder)
+    refresh_list()
+    picked = browse(args[0].rstrip("/") + "/" if args else LIST)
+    files = [u for p in picked for u, _ in files_under("", p)]
+    if not files:
         return
+    print("\n".join(urllib.parse.unquote(u.rsplit("/", 1)[1]) for u in files))
+    parts = urllib.parse.unquote(urllib.parse.urlparse(picked[0]).path).strip("/").split("/")
+    if not picked[0].endswith("/"):
+        parts.pop()
+    # name the folder after the show: the part after series/ or movies/, else the current folder
+    kind = next((i for i, p in enumerate(parts[:-1]) if p.startswith(("series", "movie"))), None)
+    folder = parts[kind + 1] if kind is not None else parts[-1]
+    if kind is not None and re.fullmatch(r"(19|20)\d\d", folder) and kind + 2 < len(parts):  # movies: year/tt-id/
+        folder = parts[kind + 2]
+    download(files, titles().get(folder, folder))
 
 
 def selftest():
@@ -414,6 +483,9 @@ def selftest():
     assert clean("Some.Show.720p.x.mkv") == "Some.Show"
     assert HOST.findall('<a href="https://dls7.new-host.top/x">') == ["new-host.top"]
     assert HOST.findall("https://dls.a-b.top/ https://t.me/x https://daramet.com") == ["a-b.top"]
+    os.environ.pop("FZF_SELECT_COUNT", None)
+    assert enter("https://h/a.mkv") == "accept"
+    assert enter("https://h/DonyayeSerial/series/A%20B/").startswith("change-prompt~A B/ > ~+") and "--ls" in enter("https://h/x/")
     global filtered
     filtered = lambda host: False
     m = mirrors("https://dls5.karyaabi-archivemarkazi.top/DonyayeSerial/a.mkv")
