@@ -97,11 +97,16 @@ def find():
 
 
 def play_now(files):
-    """Play files now: jump to one already queued, else put them after the playing song (or at the end) and play."""
+    """Play files now, right after the playing song (or at the end). One already queued is moved there, not added twice."""
     queue = [q for q in mpc("-f", "%file%", "playlist").split("\n") if q]
+    cur = int(mpc("-f", "%position%", "current").strip() or 0)
     if len(files) == 1 and files[0] in queue:
-        mpc("play", str(queue.index(files[0]) + 1))
-    elif mpc("-f", "%position%", "current").strip():
+        pos = to = queue.index(files[0]) + 1
+        if cur and pos != cur:
+            to = cur + 1 if pos > cur else cur  # taking it from above shifts the playing song up one
+            mpc("move", str(pos), str(to))
+        mpc("play", str(to))
+    elif cur:
         for f in reversed(files):  # each insert goes right after the playing song
             mpc("insert", f)
         mpc("next")
