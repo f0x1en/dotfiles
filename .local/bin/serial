@@ -4,12 +4,13 @@
 serial            search all series and movies on all dls* servers, then browse the one picked
 serial --refresh  rebuild the show list first (it is cached for a day)
 serial <url>      start at a folder link (from the Telegram bot); its domain is remembered
+serial resume     continue unfinished downloads; add a new link if every known domain is blocked
 Servers: dls, dls1..dls20 on every known domain. New domains are learned from the .html pages
-on the servers and from pasted links. Downloads list the file on every domain, so aria2c
+on the servers, the site's Telegram channel and pasted links. Filtered domains are skipped. Downloads list the file on every domain, so aria2c
 switches when one domain dies.
 Keys: type to search, Enter open folder / download, Tab mark, ctrl-a mark all, Esc quit.
 """
-import html, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
+import functools, html, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 # the same servers answer under several domains; old ones die, new ones get linked from the .html pages
@@ -18,9 +19,13 @@ DOMAINS = os.path.expanduser("~/.cache/serial/domains.txt")  # domains learned l
 HOST = re.compile(r"https?://dls\d*\.((?:[a-z0-9-]+\.)+[a-z]{2,})", re.I)
 INDEX = os.path.expanduser("~/.cache/serial/index.tsv")
 NAMES = os.path.expanduser("~/.cache/serial/names.tsv")  # IMDb id -> title, kept forever
+DOWNLOADS = os.path.expanduser("~/.cache/serial/downloads.tsv")  # url -> folder, read by resume
 DEFAULT_DIR = os.path.expanduser("~/Videos")
 # direct connection: no proxy, ignore *_proxy env vars
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+DIRECT = OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+# Telegram is filtered, so the channel page always goes through the local proxy
+CHANNEL = "https://t.me/s/donyayeserialtel?q=dls2"
+PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({"https": "http://127.0.0.1:10808"}))
 DIRECT_ENV = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
 ROW = re.compile(r'<a href="([^"]+)".*?<td class="s">\s*(?:<code>)?\s*([^<\s]*)', re.S)
 
@@ -36,16 +41,27 @@ def parse(page):
     return out
 
 
-def fetch(url, timeout=30):
+def fetch(url, timeout=30, limit=None):
     with OPENER.open(url, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+        return r.read(limit).decode("utf-8", "replace")
 
 
-def try_fetch(url):
+@functools.lru_cache(None)
+def filtered(host):
+    """True when the ISP's DNS answers with its filter page (10.10.34.x)."""
+    try:
+        return socket.gethostbyname(host).startswith("10.10.34.")
+    except OSError:
+        return False
+
+
+def try_fetch(url, limit=None):
+    if OPENER is DIRECT and filtered(urllib.parse.urlparse(url).hostname):
+        return ""
     # two tries: servers busy with downloads answer slowly, and a skipped server hides its shows
     for _ in range(2):
         try:
-            return fetch(url)
+            return fetch(url, limit=limit)
         except TimeoutError:  # connected but slow: try again
             pass
         except Exception:  # 404, DNS failure, refused, connect timeout: host or folder is not there
@@ -72,11 +88,22 @@ def learn_domains(text):
     return new
 
 
+def learn_from_channel():
+    """Learn domains from the site's Telegram channel; return the new ones."""
+    try:
+        with PROXY.open(CHANNEL, timeout=30) as r:
+            return learn_domains(r.read().decode("utf-8", "replace"))
+    except OSError as e:
+        print(f"serial: cannot read the Telegram channel: {e}", file=sys.stderr)
+        return []
+
+
 def mirrors(url):
-    """The same path on every known domain, the given one first."""
+    """The same path on every known domain, the given one first; filtered domains only if nothing else is left."""
     host = urllib.parse.urlparse(url).hostname or ""
     label, _, dom = host.partition(".")
-    return list(dict.fromkeys([url] + [url.replace(f"//{host}/", f"//{label}.{d}/", 1) for d in known_domains()]))
+    urls = list(dict.fromkeys([url] + [url.replace(f"//{host}/", f"//{label}.{d}/", 1) for d in known_domains()]))
+    return [u for u in urls if not filtered(urllib.parse.urlparse(u).hostname)] or urls
 
 
 def listing_any(url):
@@ -87,6 +114,8 @@ def listing_any(url):
             return u, listing(u)
         except Exception as e:
             err = err or e
+    if learn_from_channel():
+        return listing_any(url)
     raise err
 
 
@@ -113,10 +142,10 @@ def find_servers(pool):
                 continue
             seen.add(key)
             roots.append(c)
-            # top_1000_series.html is ~4 MB: read pages once per server, not once per domain
+            # pages are 4-14 MB but link one domain from the first line on: 64 KB of each is enough
             pages += [c + n for n, _ in entries if n.endswith(".html")]
         # the .html pages link the current domains; a new one means another round of probing
-        if not [d for raw in pool.map(try_fetch, pages) for d in learn_domains(raw)]:
+        if not [d for raw in pool.map(lambda u: try_fetch(u, 65536), pages) for d in learn_domains(raw)]:
             return roots
 
 
@@ -142,10 +171,50 @@ def download(urls, start_name):
     guess = os.path.join(DEFAULT_DIR, start_name)
     dest = input(f"{len(urls)} file(s). Save to [{guess}]: ").strip() or guess
     dest = os.path.expanduser(dest)
+    dest = os.path.abspath(dest)
     os.makedirs(dest, exist_ok=True)
+    with open(DOWNLOADS, "a") as f:
+        f.write("".join(f"{u}\t{dest}\n" for u in urls))
+    aria2c([(u, dest) for u in urls])
+
+
+def aria2c(jobs):
+    """Download [(url, folder)]."""
     # one line per file, its mirrors TAB-separated: aria2c moves on when a domain is dead
-    subprocess.run(["aria2c", "--no-conf", "-c", "-x8", "-s8", "-j2", "--all-proxy=", "-d", dest, "-i", "-"],
-                   input="\n".join("\t".join(mirrors(u)) for u in urls), text=True, env=DIRECT_ENV)
+    subprocess.run(["aria2c", "--no-conf", "-c", "-x8", "-s8", "-j2", "--all-proxy=", "-i", "-"],
+                   input="".join("\t".join(mirrors(u)) + f"\n  dir={d}\n" for u, d in jobs), text=True, env=DIRECT_ENV)
+
+
+def unfinished():
+    """[(url, folder)] of recorded downloads that still have an .aria2 file and are not running."""
+    if not os.path.exists(DOWNLOADS):
+        return []
+    with open(DOWNLOADS) as f:
+        rows = [l.rstrip("\n").split("\t", 1) for l in f if "\t" in l]
+    jobs = {os.path.join(d, urllib.parse.unquote(u.rsplit("/", 1)[1])): (u, d) for u, d in rows}
+    out = []
+    for path, job in jobs.items():
+        if not os.path.exists(path + ".aria2"):
+            continue
+        # two aria2c on one file would corrupt it
+        if subprocess.run(["fuser", "-s", path], stderr=subprocess.DEVNULL).returncode == 0:
+            print(f"serial: already downloading: {path}", file=sys.stderr)
+        else:
+            out.append(job)
+    return out
+
+
+def resume():
+    jobs = unfinished()
+    if not jobs:
+        sys.exit("serial: nothing to resume")
+    blocked = lambda: all(filtered(urllib.parse.urlparse(m).hostname) for u, _ in jobs for m in mirrors(u))
+    if blocked():
+        learn_from_channel()
+        if blocked():
+            sys.exit("serial: every known domain is blocked. Get a new link from @donyayeserialbot "
+                     "and run: serial resume <link>")
+    aria2c(jobs)
 
 
 def try_listing(url):
@@ -178,6 +247,7 @@ def build_index():
     global OPENER
     os.makedirs(os.path.dirname(INDEX), exist_ok=True)
     names = titles()
+    learn_from_channel()
     # 16 at once: more starves running downloads from the same servers
     with ThreadPoolExecutor(16) as pool:
         servers = find_servers(pool)
@@ -215,7 +285,11 @@ def build_index():
             title = f"{names[i]} ({i})" if i in names else i
             lines.append(f"{title}\t{w}\t{u}")
     if not lines:
-        sys.exit("serial: no server answered")
+        msg = "serial: no server answered. Get a link from @donyayeserialbot and run: serial <link>"
+        if not os.path.exists(INDEX):
+            sys.exit(msg)
+        print(msg + "\nserial: using the old show list", file=sys.stderr)
+        return
     os.makedirs(os.path.dirname(INDEX), exist_ok=True)
     with open(INDEX, "w") as f:
         f.write("\n".join(sorted(lines, key=str.lower)) + "\n")
@@ -240,8 +314,9 @@ def pick_show():
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--refresh"]
-    if args:
-        learn_domains(args[0])
+    learn_domains(" ".join(args))
+    if args[:1] == ["resume"]:
+        return resume()
     url = args[0] if args else pick_show()
     refreshed = "--refresh" in sys.argv
     while url:
@@ -250,7 +325,8 @@ def main():
             url, entries = listing_any(url)
         except Exception as e:
             if args or refreshed:
-                sys.exit(f"serial: cannot open {urllib.parse.unquote(url)}: {e}")
+                sys.exit(f"serial: cannot open {urllib.parse.unquote(url)}: {e}\n"
+                         "Get a new link from @donyayeserialbot and run: serial <link>")
             print(f"serial: {urllib.parse.unquote(url)} is gone, updating the show list", file=sys.stderr)
             refreshed = True
             build_index()
@@ -295,8 +371,15 @@ def selftest():
     assert clean("Some.Show.720p.x.mkv") == "Some.Show"
     assert HOST.findall('<a href="https://dls7.new-host.top/x">') == ["new-host.top"]
     assert HOST.findall("https://dls.a-b.top/ https://t.me/x https://daramet.com") == ["a-b.top"]
+    global filtered
+    filtered = lambda host: False
     m = mirrors("https://dls5.karyaabi-archivemarkazi.top/DonyayeSerial/a.mkv")
     assert m[0].startswith("https://dls5.karyaabi") and "https://dls5.fardadkhodro-host.top/DonyayeSerial/a.mkv" in m, m
+    filtered = lambda host: "karyaabi" in host
+    m = mirrors("https://dls5.karyaabi-archivemarkazi.top/DonyayeSerial/a.mkv")
+    assert m and not any("karyaabi" in u for u in m), m
+    filtered = lambda host: True
+    assert mirrors("https://dls5.karyaabi-archivemarkazi.top/a")[0].startswith("https://dls5.karyaabi")
     print("ok")
 
 
