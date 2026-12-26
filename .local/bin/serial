@@ -2,7 +2,7 @@
 """Browse an HTTP index (DonyayeSerial by default), pick files with fzf, download with aria2c.
 
 serial            search all series and movies on all dls* servers, then browse the one picked
-serial --refresh  rebuild the show list first (it is cached for a day)
+serial --refresh  rebuild the show list first; a list older than a day is rebuilt in the background
 serial <url>      start at a folder link (from the Telegram bot); its domain is remembered
 serial resume     continue unfinished downloads; add a new link if every known domain is blocked
 Servers: dls, dls1..dls20 on every known domain. New domains are learned from the .html pages
@@ -10,7 +10,7 @@ on the servers, the site's Telegram channel and pasted links. Filtered domains a
 switches when one domain dies.
 Keys: type to search, Enter open folder / download, Tab mark, ctrl-a mark all, Esc quit.
 """
-import functools, html, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
+import fcntl, functools, html, os, re, socket, subprocess, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 # the same servers answer under several domains; old ones die, new ones get linked from the .html pages
@@ -18,6 +18,7 @@ SEED_DOMAINS = ["karyaabi-archivemarkazi.top", "fardadkhodro-host.top"]
 DOMAINS = os.path.expanduser("~/.cache/serial/domains.txt")  # domains learned later
 HOST = re.compile(r"https?://dls\d*\.((?:[a-z0-9-]+\.)+[a-z]{2,})", re.I)
 INDEX = os.path.expanduser("~/.cache/serial/index.tsv")
+REBUILD_LOG = os.path.expanduser("~/.cache/serial/rebuild.log")
 NAMES = os.path.expanduser("~/.cache/serial/names.tsv")  # IMDb id -> title, kept forever
 DOWNLOADS = os.path.expanduser("~/.cache/serial/downloads.tsv")  # url -> folder, read by resume
 DEFAULT_DIR = os.path.expanduser("~/Videos")
@@ -242,7 +243,44 @@ def title_of(url):
     return ""
 
 
-def build_index():
+def title_when_idle(url):
+    """title_of, but wait while aria2c runs: thousands of small requests slow downloads down."""
+    while subprocess.run(["pgrep", "-x", "aria2c"], stdout=subprocess.DEVNULL).returncode == 0:
+        time.sleep(30)
+    return title_of(url)
+
+
+def write_index(folders, names, ids, untitled):
+    lines = []
+    for u, w in folders:
+        i = urllib.parse.unquote(ids[u])
+        if i in names:
+            lines.append(f"{names[i]} ({i})\t{w}\t{u}")
+        elif untitled or not re.fullmatch(r"tt\d+", i):
+            lines.append(f"{i}\t{w}\t{u}")
+    # replace in one step: another serial may be reading the list
+    with open(INDEX + ".new", "w") as f:
+        f.write("\n".join(sorted(lines, key=str.lower)) + "\n")
+    os.replace(INDEX + ".new", INDEX)
+
+
+def rebuild_in_background():
+    with open(REBUILD_LOG, "a") as log:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--rebuild"], stdin=subprocess.DEVNULL,
+                         stdout=log, stderr=log, start_new_session=True)
+
+
+def rebuild():
+    """The background job: only one at a time."""
+    with open(INDEX + ".lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        build_index(read_titles=True)
+
+
+def build_index(read_titles=False):
     """Write lines 'title<TAB>dlsN/category<TAB>url' for every show and movie folder on every server."""
     global OPENER
     os.makedirs(os.path.dirname(INDEX), exist_ok=True)
@@ -269,30 +307,31 @@ def build_index():
             folders += [(u + n, w) for n, _ in entries if n.endswith("/")]
         ids = {u: u.rstrip("/").rsplit("/", 1)[1] for u, _ in folders}
         todo = [u for u, i in ids.items() if re.fullmatch(r"tt\d+", i) and i not in names]
-        if todo:
-            print(f"serial: reading titles of {len(todo)} new folders (only once)...", file=sys.stderr)
+        if not folders:
+            msg = "serial: no server answered. Get a link from @donyayeserialbot and run: serial <link>"
+            if not os.path.exists(INDEX):
+                sys.exit(msg)
+            print(msg + "\nserial: using the old show list", file=sys.stderr)
+            return
+        # usable now; reading new titles can take hours
+        write_index(folders, names, ids, untitled=False)
+        if not todo:
+            return
+        if not read_titles:
+            print(f"serial: reading {len(todo)} new titles in the background", file=sys.stderr)
+            rebuild_in_background()
+            return
+        print(f"serial: reading titles of {len(todo)} new folders (only once)...", file=sys.stderr, flush=True)
         with open(NAMES, "a") as f:
-            for n, (u, t) in enumerate(zip(todo, pool.map(title_of, todo)), 1):
+            for n, (u, t) in enumerate(zip(todo, pool.map(title_when_idle, todo)), 1):
                 if t:
                     names[ids[u]] = t
                     f.write(f"{ids[u]}\t{t}\n")
                     f.flush()  # keep progress if stopped
                 if n % 500 == 0:
-                    print(f"  {n}/{len(todo)}", file=sys.stderr)
-        lines = []
-        for u, w in folders:
-            i = urllib.parse.unquote(ids[u])
-            title = f"{names[i]} ({i})" if i in names else i
-            lines.append(f"{title}\t{w}\t{u}")
-    if not lines:
-        msg = "serial: no server answered. Get a link from @donyayeserialbot and run: serial <link>"
-        if not os.path.exists(INDEX):
-            sys.exit(msg)
-        print(msg + "\nserial: using the old show list", file=sys.stderr)
-        return
-    os.makedirs(os.path.dirname(INDEX), exist_ok=True)
-    with open(INDEX, "w") as f:
-        f.write("\n".join(sorted(lines, key=str.lower)) + "\n")
+                    print(f"  {n}/{len(todo)}", file=sys.stderr, flush=True)
+                    write_index(folders, names, ids, untitled=False)
+        write_index(folders, names, ids, untitled=True)
 
 
 def titles():
@@ -303,9 +342,11 @@ def titles():
 
 
 def pick_show():
-    if "--refresh" in sys.argv or not os.path.exists(INDEX) or time.time() - os.path.getmtime(INDEX) > 86400:
+    if "--refresh" in sys.argv or not os.path.exists(INDEX):
         print("serial: updating show list from all servers...", file=sys.stderr)
         build_index()
+    elif time.time() - os.path.getmtime(INDEX) > 86400:
+        rebuild_in_background()
     with open(INDEX) as f:
         r = subprocess.run(["fzf", "--delimiter", "\t", "--with-nth", "1,2", "--prompt", "show > "],
                            stdin=f, stdout=subprocess.PIPE, text=True)
@@ -313,6 +354,8 @@ def pick_show():
 
 
 def main():
+    if sys.argv[1:] == ["--rebuild"]:
+        return rebuild()
     args = [a for a in sys.argv[1:] if a != "--refresh"]
     learn_domains(" ".join(args))
     if args[:1] == ["resume"]:
