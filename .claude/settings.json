@@ -222,5 +222,5 @@
       "**Network**: Claude/Anthropic traffic always goes through the local proxy 127.0.0.1:10808. Other tool traffic tries direct first, then the proxy. Public paste or gist services are outside the trust boundary."
     ]
   },
-  "autoCompactWindow": 400000
+  "autoCompactWindow": 200000
 }
