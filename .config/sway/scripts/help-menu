@@ -49,9 +49,9 @@ cat <<'HELP' | less -R
 
  SYSTEM
   Super + Escape         Lock screen
-  Super + Print          Screenshot region, draw, Ctrl+C copies
+  Super + Print          Screenshot region to clipboard
   Super + Ctrl + Print   Screenshot region to file
-  Super + Shift + Print  Screenshot screen to file
+  Super + Shift + Print  Screenshot region, draw, Ctrl+C copies
   Super + Shift + p      Power menu
   Super + Shift + o      Display menu (extend, external, laptop)
   Super + Shift + c      Reload Sway

@@ -103,7 +103,8 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 | `Mod + /` | Help menu |
 | `Mod + C` | Clipboard history |
 | `Mod + Print` | Screenshot a region to clipboard |
-| `Mod + Shift + Print` / `Mod + Ctrl + Print` | Screenshot screen / region to `~/Pictures/screenshots` |
+| `Mod + Shift + Print` | Screenshot a region, draw on it, `Ctrl+C` copies |
+| `Mod + Ctrl + Print` | Screenshot a region to `~/Pictures/screenshots` |
 | `Mod + Shift + Q` | Close window |
 | `Mod + Shift + C` | Reload configuration |
 | `Mod + Shift + E` | Exit Sway |
