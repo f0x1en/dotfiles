@@ -16,6 +16,7 @@ To update one, copy it again from the upstream repo and bump the pin below.
 | humanizer | origin not recorded | MIT (stated in its README) | unknown |
 | i-have-adhd | origin not recorded | MIT (stated in its frontmatter) | unknown (local edit 2026-12-21: dropped the restate-state, numbered-steps and time-estimate rules) |
 | solve-challenge, ctf-ai-ml, ctf-crypto, ctf-forensics, ctf-malware, ctf-misc, ctf-osint, ctf-pwn, ctf-reverse, ctf-web, ctf-writeup | https://github.com/ljagiello/ctf-skills (`<name>/`; `ctf-similar-search` left out: needs a Tavily API key) | MIT | `4d8e6e7` |
+| semgrep, codeql, sarif-parsing, variant-analysis, differential-review, sharp-edges, supply-chain-risk-auditor, yara-rule-authoring | https://github.com/trailofbits/skills (`plugins/*/skills/<name>/`) | CC-BY-SA-4.0 | `c8b8821` |
 
 Only the skill files are used. Plugins, hooks and installers from those repos are
 deliberately not installed, except `apb` (installed by `install.sh`). Not tracked:
