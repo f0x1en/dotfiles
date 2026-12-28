@@ -190,6 +190,8 @@ bindsym --to-code $mod+Ctrl+l resize shrink width 75 px
 focus_follows_mouse no
 # Default split direction
 default_orientation horizontal
+# New tiled window: 60/40 split with the window it opens next to (old one keeps 60)
+exec_always sh -c 'pkill -x shrink-new 2>/dev/null; exec ~/.config/sway/scripts/shrink-new'
 # Split direction
 bindsym --to-code $mod+b splitv
 bindsym --to-code $mod+v splith

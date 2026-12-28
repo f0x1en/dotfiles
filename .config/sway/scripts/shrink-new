@@ -1,0 +1,21 @@
+#!/bin/sh
+# shrink-new: a new tiled window splits 60/40 with the window it opened next to (old one
+# keeps 60). Started by sway/config; floating, tabbed and lone windows are left alone.
+swaymsg -t subscribe -m '["window"]' |
+	jq --unbuffered -r 'select(.change == "new") | .container.id' |
+	while read -r id; do
+		# px to take from the previous window so that new = 40% of the two together.
+		cmd=$(swaymsg -t get_tree | jq -r --argjson id "$id" '
+			first(.. | objects | select(.nodes? | arrays | any(.id == $id))) as $p
+			| ($p.nodes | map(.id) | index($id)) as $i
+			| select($i > 0)
+			| (if $p.layout == "splith" then ["left", $p.rect.width]
+			   elif $p.layout == "splitv" then ["up", $p.rect.height]
+			   else empty end) as [$edge, $size]
+			| $p.nodes[$i].percent as $new | $p.nodes[$i - 1].percent as $prev
+			| (($new - 0.4 * ($new + $prev)) * $size | round) as $px
+			| if $px > 0 then "resize shrink \($edge) \($px) px"
+			  elif $px < 0 then "resize grow \($edge) \(-$px) px"
+			  else empty end')
+		[ -n "$cmd" ] && swaymsg "[con_id=$id] $cmd" >/dev/null
+	done
