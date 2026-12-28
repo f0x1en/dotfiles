@@ -1,17 +1,33 @@
 #!/bin/sh
 # shrink-new: a new tiled window splits 60/40 with the window it opened next to (old one
-# keeps 60). Started by sway/config; floating, tabbed and lone windows are left alone.
+# keeps 60). A third window in a row opens below that window instead, a third in a stack
+# opens beside it. Started by sway/config; floating, tabbed and lone windows are left alone.
+
+# Run jq filter $1 with $p = parent of new window $id, $i = its place in there.
+query() {
+	swaymsg -t get_tree | jq -r --argjson id "$id" '
+		first(.. | objects | select(.nodes? | arrays | any(.id == $id))) as $p
+		| ($p.nodes | map(.id) | index($id)) as $i
+		| select($i > 0 and ($p.layout == "splith" or $p.layout == "splitv"))
+		| '"$1"
+}
+
 swaymsg -t subscribe -m '["window"]' |
 	jq --unbuffered -r 'select(.change == "new") | .container.id' |
 	while read -r id; do
+		# Third window: split the previous one the other way and move the new one in there.
+		# Stack left alone on the workspace (its neighbour was closed): back to side by side.
+		cmd=$(query '$p.nodes[$i - 1].id as $prev
+			| if ($p.nodes | length) > 2 then
+				"[con_id=\($prev)] mark --add _shrink, \(if $p.layout == "splith" then "splitv" else "splith" end)"
+				+ "; [con_id=\($id)] move container to mark _shrink; [con_id=\($prev)] unmark _shrink"
+			  elif $p.type == "con" and $p.layout == "splitv"
+				and any(.. | objects | select(.type? == "workspace"); .nodes | map(.id) == [$p.id]) then
+				"[con_id=\($id)] layout splith"
+			  else empty end')
+		[ -n "$cmd" ] && swaymsg "$cmd" >/dev/null
 		# px to take from the previous window so that new = 40% of the two together.
-		cmd=$(swaymsg -t get_tree | jq -r --argjson id "$id" '
-			first(.. | objects | select(.nodes? | arrays | any(.id == $id))) as $p
-			| ($p.nodes | map(.id) | index($id)) as $i
-			| select($i > 0)
-			| (if $p.layout == "splith" then ["left", $p.rect.width]
-			   elif $p.layout == "splitv" then ["up", $p.rect.height]
-			   else empty end) as [$edge, $size]
+		cmd=$(query '(if $p.layout == "splith" then ["left", $p.rect.width] else ["up", $p.rect.height] end) as [$edge, $size]
 			| $p.nodes[$i].percent as $new | $p.nodes[$i - 1].percent as $prev
 			| (($new - 0.4 * ($new + $prev)) * $size | round) as $px
 			| if $px > 0 then "resize shrink \($edge) \($px) px"
