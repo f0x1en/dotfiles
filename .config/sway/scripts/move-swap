@@ -1,0 +1,19 @@
+#!/bin/sh
+# move-swap left|down|up|right: swap with the neighbour window, so each takes the other's
+# size. Plain sway "move" (sizes travel with the windows) when there is no single window next to it.
+case $1 in
+	left) layout=splith step=-1 ;;
+	right) layout=splith step=1 ;;
+	up) layout=splitv step=-1 ;;
+	down) layout=splitv step=1 ;;
+	*) echo "usage: move-swap left|down|up|right" >&2; exit 1 ;;
+esac
+id=$(swaymsg -t get_tree | jq -r --arg layout "$layout" --argjson step "$step" '
+	first(.. | objects | select(.layout? == $layout and any(.nodes[]; .focused))) as $p
+	| (($p.nodes | map(.focused) | index(true)) + $step) as $i
+	| select($i >= 0) | $p.nodes[$i] | select(. and .nodes == []) | .id')
+if [ -n "$id" ]; then
+	swaymsg "swap container with con_id $id" >/dev/null
+else
+	swaymsg "move $1" >/dev/null
+fi
