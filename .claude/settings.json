@@ -201,6 +201,7 @@
     },
     "claude-opus-5-6": {}
   },
+  "autoCompactWindow": 200000,
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
   "editorMode": "vim",
@@ -222,5 +223,17 @@
       "**Network**: Claude/Anthropic traffic always goes through the local proxy 127.0.0.1:10808. Other tool traffic tries direct first, then the proxy. Public paste or gist services are outside the trust boundary."
     ]
   },
-  "autoCompactWindow": 200000
+  "skillOverrides": {
+    "solve-challenge": "off",
+    "ctf-ai-ml": "off",
+    "ctf-crypto": "off",
+    "ctf-forensics": "off",
+    "ctf-malware": "off",
+    "ctf-misc": "off",
+    "ctf-osint": "off",
+    "ctf-pwn": "off",
+    "ctf-reverse": "off",
+    "ctf-web": "off",
+    "ctf-writeup": "off"
+  }
 }
