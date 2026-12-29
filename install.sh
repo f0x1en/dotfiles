@@ -139,6 +139,12 @@ enable_extra_repos() {
 if [ ! -d "$CFG" ]; then
     say "Cloning dotfiles into $CFG..."
     git clone --bare "$REPO_URL" "$CFG"
+elif [ "$DRY_RUN" -eq 0 ]; then
+    # Fast-forward only: a clone with unpushed commits is left as it is.
+    say "Updating the existing clone in $CFG..."
+    branch=$(git --git-dir="$CFG" rev-parse --abbrev-ref HEAD 2>/dev/null || printf main)
+    retry git --git-dir="$CFG" fetch "$REPO_URL" "$branch:$branch" ||
+        warn "Could not update $CFG (offline or unpushed commits); using it as it is."
 fi
 
 if ! git --git-dir="$CFG" rev-parse --verify HEAD >/dev/null 2>&1; then
@@ -149,7 +155,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 git --git-dir="$CFG" show HEAD:packages/packages.txt >"$tmp/packages.txt" ||
-    die "packages/packages.txt is missing from the repository."
+    die "packages/packages.txt is missing from $CFG. It is an old clone: move it away and run again."
 git --git-dir="$CFG" ls-tree -r --name-only HEAD >"$tmp/tracked.txt"
 
 # Print this distro's package names, one per line (see the header of packages.txt).
