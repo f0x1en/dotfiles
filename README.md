@@ -246,8 +246,9 @@ proxy by itself when it answers. Use another proxy with
 6. Creates `~/.config/aria2/aria2.conf` with a random RPC secret.
 7. Desktop only: installs JetBrainsMono Nerd Font into `~/.local/share/fonts`,
    `bluetui`, `wlctl` and `rmpc` from GitHub release binaries, and `wiremix`
-   with Cargo (rustup when the system Rust is older than 1.88). Enables the
-   user mpd services.
+   with Cargo (rustup when the system Rust is older than 1.88). Installs `uv`
+   and, on Debian/Ubuntu only, the pinned v2rayN `.deb`; add your servers in its
+   window yourself. Enables the user mpd and `phone-watch` services.
 8. Desktop only: enables NetworkManager, bluetooth and (no logind) seatd.
    Enables the user `ssh-agent.socket` (systemd). Copy your SSH key to `~/.ssh` yourself;
    Sway asks for its passphrase at login (`ssh-add` with zenity).
@@ -270,7 +271,7 @@ Some tools used by the configuration are not packaged in Debian:
 cargo install wiremix bluetui wlctl
 
 # Optional personal tools referenced by shell helpers and configs
-# uv, opencode, reels, omniroute, hermes
+# opencode, reels, omniroute, hermes
 ```
 
 Other manual steps:
@@ -368,6 +369,5 @@ git --git-dir="$HOME/.cfg" --work-tree="$HOME" status
   NetworkManager only reads `/etc/NetworkManager/dispatcher.d/`. It also
   hardcodes the interface names `wlp0s20f3` and `enp2s0`, as does
   `.local/bin/netpref`. Edit both before using them on another machine.
-- Not installed by the installer: Claude Code itself, and the `caveman`,
-  `ponytail` and other third-party skills named in `.claude/CLAUDE.md`
-  (see `.claude/skills/THIRD-PARTY.md`).
+- The installer also installs Claude Code (needs the proxy up), `rtk` and `apb`.
+  Third-party skills are tracked in this repo (see `.claude/skills/THIRD-PARTY.md`).

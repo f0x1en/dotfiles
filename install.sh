@@ -383,7 +383,7 @@ install_tui_tools() {
 }
 
 install_rmpc() {
-    # rmpc (mpd TUI on Mod+M): pinned release tarball, checked against its sha256.
+    # rmpc (mpd TUI on Mod+Shift+M): pinned release tarball, checked against its sha256.
     command -v rmpc >/dev/null 2>&1 && return 0
     case "$arch" in
         x86_64) sum=b03d4b777cf0afe61107abb4ee847b7c6539b8f5c76555fd759cd15a6c1ff604 ;;
@@ -397,8 +397,39 @@ install_rmpc() {
         tar xzf "$tmp/rmpc.tgz" -C "$tmp/rmpc"; then
         install -m 755 "$tmp/rmpc/rmpc" "$HOME/.local/bin/rmpc"
     else
-        warn "Could not install rmpc (Mod+M music player)."
+        warn "Could not install rmpc (Mod+Shift+M music player)."
     fi
+}
+
+install_uv() {
+    # Runs pdf-fixmap (called by pdfmd). Not packaged in Debian.
+    command -v uv >/dev/null 2>&1 && return 0
+    case "$(uname -m)" in x86_64|aarch64) ;; *) return 0 ;; esac
+    say "Installing uv from the GitHub release..."
+    mkdir -p "$HOME/.local/bin" "$tmp/uv"
+    if retry curl -fSL --progress-bar -o "$tmp/uv.tgz" \
+            "https://github.com/astral-sh/uv/releases/latest/download/uv-$(uname -m)-unknown-linux-musl.tar.gz" &&
+        tar xzf "$tmp/uv.tgz" -C "$tmp/uv"; then
+        install -m 755 "$tmp"/uv/*/uv "$tmp"/uv/*/uvx "$HOME/.local/bin/"
+    else
+        warn "Could not install uv (pdfmd glyph repair)."
+    fi
+}
+
+install_v2rayn() {
+    # Proxy GUI (Mod+Shift+V), started by Sway. In no distro repo: pinned .deb, checked against its sha256.
+    [ -x /usr/bin/v2rayn ] && return 0
+    case "$FAMILY-$(uname -m)" in
+        debian-x86_64) deb=64 sum=b7220c636d17b925814804d4171cba9b3aa1f771baae8b570403f2c8850406e8 ;;
+        debian-aarch64) deb=arm64 sum=153daec572fb91a1e59521c569c5c442997046df02abaf8f44b75d0247548f95 ;;
+        *) warn "v2rayN (Mod+Shift+V) is only installed on Debian/Ubuntu. Get it from https://github.com/2dust/v2rayN/releases"; return 0 ;;
+    esac
+    say "Installing v2rayN from the GitHub release (~85 MB)..."
+    retry curl -fSL --progress-bar -o "$tmp/v2rayn.deb" \
+        "https://github.com/2dust/v2rayN/releases/download/7.25.6/v2rayN-linux-$deb.deb" &&
+        echo "$sum  $tmp/v2rayn.deb" | sha256sum -c --quiet - &&
+        pkg_install "$tmp/v2rayn.deb" ||
+        warn "Could not install v2rayN (Mod+Shift+V)."
 }
 
 install_wiremix() {
@@ -521,6 +552,12 @@ enable_music() {
         warn "Could not enable music services. Run after login: systemctl --user enable --now mpd mpDris2 music-watch"
 }
 
+enable_phone_watch() {
+    has_systemd || return 0
+    systemctl --user enable phone-watch.service >/dev/null 2>&1 ||
+        warn "Could not enable phone-watch. Run after login: systemctl --user enable --now phone-watch"
+}
+
 enable_ssh_agent() {
     # Sway runs ssh-add against $XDG_RUNTIME_DIR/openssh_agent at login.
     has_systemd || return 0  # session-services starts ssh-agent under Sway
@@ -588,7 +625,10 @@ if [ "$PROFILE" = desktop ]; then
     enable_system_services
     install_fonts
     enable_music
+    enable_phone_watch
     install_tui_tools
+    install_uv
+    install_v2rayn
     install_wiremix
 fi
 install_rtk

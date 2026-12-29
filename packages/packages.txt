@@ -67,6 +67,7 @@ waybar void=Waybar
 kanshi
 fuzzel
 kitty
+foot
 mako-notifier                   arch=mako fedora=mako suse=mako void=mako
 libnotify-bin                   arch=libnotify fedora=libnotify suse=libnotify-tools void=libnotify
 wob
@@ -91,6 +92,7 @@ mpdris2                         arch=aur:mpdris2 suse=mpDris2 void=mpDris2
 imv
 playerctl
 mousepad
+telegram-desktop
 
 # Wayland utilities
 wl-clipboard
@@ -127,7 +129,13 @@ firefox-esr                     arch=firefox fedora=firefox
 scrcpy                          fedora=copr:zeno/scrcpy:scrcpy
 adb                             arch=android-tools fedora=android-tools suse=android-tools void=android-tools
 
+# Screenshot matching in dota-accept
+python3-numpy                   arch=python-numpy suse=python313-numpy
+python3-pil                     arch=python-pillow fedora=python3-pillow suse=python313-Pillow void=python3-Pillow
+
 # Document toolchain used by mdpdf and pdfmd
+chromium
+mupdf-tools                     fedora=mupdf suse=mupdf void=mupdf
 pandoc                          arch=pandoc-cli fedora=pandoc-cli suse=pandoc-cli
 texlive-xetex void=texlive
 texlive-lang-arabic             arch=texlive-langarabic fedora=texlive-arabxetex suse=texlive-arabxetex void=-
