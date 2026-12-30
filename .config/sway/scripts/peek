@@ -7,7 +7,7 @@
 # workspace sends it back.
 # peek go N (mod+N): on workspace N, send back the peeking window; else switch to N.
 # The window carries a hidden mark _peekN so it knows where to return.
-# peek up/down (mod+Ctrl+=/-): opacity in 10% steps, 10-100%, shown on wob.
+# peek up/down (mod+Ctrl+=/-): opacity in 10% steps, 10-90%, shown on wob.
 # The level is remembered for later peeks until logout.
 STATE="$XDG_RUNTIME_DIR/peek-opacity"
 WOB="$XDG_RUNTIME_DIR/wob.sock"
@@ -17,7 +17,7 @@ case "$1" in
   up|down)
     swaymsg -t get_marks | grep -q '"_peek' || exit 0
     [ "$1" = up ] && op=$((op + 10)) || op=$((op - 10))
-    [ "$op" -gt 100 ] && op=100
+    [ "$op" -gt 90 ] && op=90
     [ "$op" -lt 10 ] && op=10
     echo "$op" > "$STATE"
     swaymsg "[con_mark=\"^_peek\"] opacity $(awk "BEGIN{print $op/100}")" >/dev/null
