@@ -2,7 +2,7 @@
 # peek: show another workspace's window over this one, see-through.
 # Usage: peek N | peek go N | peek up | peek down
 # peek N (mod+Ctrl+N): float the last-focused window of workspace N over the
-# current workspace, see-through, and focus it.
+# current workspace, see-through. Focus stays on the window below it.
 # Same key again, mod+<current workspace>, any mod+Ctrl+N, or switching
 # workspace sends it back.
 # peek go N (mod+N): on workspace N, send back the peeking window; else switch to N.
@@ -73,7 +73,10 @@ id=$(printf '%s' "$tree" | jq --argjson n "$n" '
 # Empty workspace: leaf returns the workspace itself.
 printf '%s' "$tree" | jq -e --argjson id "$id" '.. | select(.id? == $id and .type == "workspace")' >/dev/null && exit 0
 
-swaymsg "[con_id=$id] mark --add _peek$n, move container to workspace number $cur, floating enable, resize set width 100 ppt height 100 ppt, move position center, opacity $(awk "BEGIN{print $op/100}"), focus" >/dev/null
+# Window below keeps the focus. Empty workspace: focus the peeking window.
+base=$(printf '%s' "$tree" | jq --argjson id "$id" 'first(.. | select(.focused? == true and .type != "workspace") | .id) // $id')
+
+swaymsg "[con_id=$id] mark --add _peek$n, move container to workspace number $cur, floating enable, resize set width 100 ppt height 100 ppt, move position center, opacity $(awk "BEGIN{print $op/100}"); [con_id=$base] focus" >/dev/null
 "$0" watch >/dev/null 2>&1 &
 
 # Workspace N is now empty and gone. Put an invisible placeholder there so
@@ -83,4 +86,4 @@ i=0
 until swaymsg -t get_tree | jq -e '.. | select(.app_id? == "peek-hold")' >/dev/null; do
   i=$((i + 1)); [ "$i" -gt 40 ] && exit 0; sleep 0.05
 done
-swaymsg "[app_id=\"^peek-hold\$\"] move container to workspace number $n; [con_id=$id] focus" >/dev/null
+swaymsg "[app_id=\"^peek-hold\$\"] move container to workspace number $n; [con_id=$base] focus" >/dev/null
