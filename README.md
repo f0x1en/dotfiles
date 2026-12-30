@@ -114,7 +114,7 @@ GTK uses Adwaita-dark recolored by `.config/gtk-3.0/gtk.css` and
 | `Mod + 1–9` | Switch workspace |
 | `Mod + Shift + 1–9` | Move window to workspace |
 | `Mod + Ctrl + 1–9` | Peek: float workspace N's window over this one (toggle) |
-| `Mod + Ctrl + =` / `-` | All windows more / less opaque |
+| `Mod + Ctrl + =` / `-` | Peek window more / less opaque |
 | `Mod + B` | Split vertically |
 | `Mod + V` | Split horizontally |
 | `Mod + F` | Toggle fullscreen |

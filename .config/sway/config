@@ -176,8 +176,6 @@ bindsym --to-code $mod+Ctrl+6 exec ~/.config/sway/scripts/peek 6
 bindsym --to-code $mod+Ctrl+7 exec ~/.config/sway/scripts/peek 7
 bindsym --to-code $mod+Ctrl+8 exec ~/.config/sway/scripts/peek 8
 bindsym --to-code $mod+Ctrl+9 exec ~/.config/sway/scripts/peek 9
-# Opacity of all windows, new ones included
-for_window [all] exec ~/.config/sway/scripts/peek apply
 bindsym --to-code $mod+Ctrl+equal exec ~/.config/sway/scripts/peek up
 bindsym --to-code $mod+Ctrl+minus exec ~/.config/sway/scripts/peek down
 # Resize windows directly

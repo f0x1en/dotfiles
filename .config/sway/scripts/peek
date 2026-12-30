@@ -1,36 +1,28 @@
 #!/bin/sh
 # peek: show another workspace's window over this one, see-through.
-# Usage: peek N | peek go N | peek up | peek down | peek apply
+# Usage: peek N | peek go N | peek up | peek down
 # peek N (mod+Ctrl+N): float the last-focused window of workspace N over the
 # current workspace, see-through. Focus stays on the window below it.
 # Same key again, mod+<current workspace>, any mod+Ctrl+N, or switching
 # workspace sends it back.
 # peek go N (mod+N): on workspace N, send back the peeking window; else switch to N.
 # The window carries a hidden mark _peekN so it knows where to return.
-# peek up/down (mod+Ctrl+=/-): opacity of all windows in 10% steps, 10-100%,
-# shown on wob. A peeking window stays at 80% or less, so it is always see-through.
-# The level is remembered until logout.
-# peek apply: set the remembered level again (sway runs it for each new window).
-STATE="$XDG_RUNTIME_DIR/window-opacity"
+# peek up/down (mod+Ctrl+=/-): opacity in 10% steps, 10-90%, shown on wob.
+# The level is remembered for later peeks until logout.
+STATE="$XDG_RUNTIME_DIR/peek-opacity"
 WOB="$XDG_RUNTIME_DIR/wob.sock"
-op=$(cat "$STATE" 2>/dev/null || echo 100)
-
-# peek-hold must stay invisible.
-apply() {
-  peek_op=$op; [ "$op" -gt 80 ] && peek_op=80
-  swaymsg "[all] opacity $(awk "BEGIN{print $op/100}"); [con_mark=\"^_peek\"] opacity $(awk "BEGIN{print $peek_op/100}"); [app_id=\"^peek-hold\$\"] opacity 0" >/dev/null 2>&1
-}
+op=$(cat "$STATE" 2>/dev/null || echo 80)
 
 case "$1" in
   up|down)
+    swaymsg -t get_marks | grep -q '"_peek' || exit 0
     [ "$1" = up ] && op=$((op + 10)) || op=$((op - 10))
-    [ "$op" -gt 100 ] && op=100
+    [ "$op" -gt 90 ] && op=90
     [ "$op" -lt 10 ] && op=10
     echo "$op" > "$STATE"
-    apply
+    swaymsg "[con_mark=\"^_peek\"] opacity $(awk "BEGIN{print $op/100}")" >/dev/null
     [ -p "$WOB" ] && echo "$op" > "$WOB"
     exit 0 ;;
-  apply) [ "$op" -lt 100 ] && apply; exit 0 ;;
 esac
 
 # Send back a window that is already peeking. Prints its workspace number.
@@ -43,7 +35,7 @@ back() {
   # last-focused window stays this one (next peek and mod+N pick it again).
   ret=""
   [ "$cur" != "${old#_peek}" ] && ret="; workspace number $cur"
-  swaymsg "[con_mark=\"^$old\$\"] opacity $(awk "BEGIN{print $op/100}"), floating disable, move container to workspace number ${old#_peek}, unmark $old, focus$ret" >/dev/null
+  swaymsg "[con_mark=\"^$old\$\"] opacity 1, floating disable, move container to workspace number ${old#_peek}, unmark $old, focus$ret" >/dev/null
   swaymsg '[app_id="^peek-hold$"] kill' >/dev/null 2>&1
   echo "${old#_peek}"
 }
@@ -84,8 +76,7 @@ printf '%s' "$tree" | jq -e --argjson id "$id" '.. | select(.id? == $id and .typ
 # Window below keeps the focus. Empty workspace: focus the peeking window.
 base=$(printf '%s' "$tree" | jq --argjson id "$id" 'first(.. | select(.focused? == true and .type != "workspace") | .id) // $id')
 
-swaymsg "[con_id=$id] mark --add _peek$n, move container to workspace number $cur, floating enable, resize set width 100 ppt height 100 ppt, move position center; [con_id=$base] focus" >/dev/null
-apply
+swaymsg "[con_id=$id] mark --add _peek$n, move container to workspace number $cur, floating enable, resize set width 100 ppt height 100 ppt, move position center, opacity $(awk "BEGIN{print $op/100}"); [con_id=$base] focus" >/dev/null
 "$0" watch >/dev/null 2>&1 &
 
 # Workspace N is now empty and gone. Put an invisible placeholder there so
