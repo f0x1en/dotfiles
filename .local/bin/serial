@@ -24,7 +24,7 @@ NAMES = os.path.expanduser("~/.cache/serial/names.tsv")  # IMDb id -> title, kep
 LIST = "LIST"  # stands for the show list where a folder url is expected
 ME = f"{shlex.quote(sys.executable)} {shlex.quote(os.path.abspath(__file__))}"
 DOWNLOADS = os.path.expanduser("~/.cache/serial/downloads.tsv")  # url -> folder, read by resume
-DEFAULT_DIR = os.path.expanduser("~/Videos")
+DEFAULT_DIR = os.path.expanduser("~/series")
 # direct connection: no proxy, ignore *_proxy env vars
 DIRECT = OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 # Telegram is filtered, so the channel page always goes through the local proxy
