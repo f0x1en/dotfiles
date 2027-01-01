@@ -168,29 +168,19 @@ Works on Debian/Ubuntu, Arch, Fedora, openSUSE and Void, and on distros
 based on them (Mint, Pop!_OS, Artix, Manjaro, EndeavourOS and so on), with
 systemd or runit; Artix with runit or OpenRC.
 
-1. Install git and curl, and get `sudo` for your user:
+You need `curl` and `sudo`. The installer gets git and everything else itself.
 
-   | Distro | Command |
-   |---|---|
-   | Debian / Ubuntu | `sudo apt-get install git curl ca-certificates` |
-   | Arch | `sudo pacman -S git curl` |
-   | Fedora | `sudo dnf install git curl` |
-   | openSUSE | `sudo zypper install git curl` |
-   | Void | `sudo xbps-install git curl` |
+```sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/f0x1en/dotfiles/main/install.sh)"
+```
 
-2. Download the installer:
+Options go after `--`, for example `sh -c "$(curl ...)" -- --cli`:
 
-   ```sh
-   curl -fsSL https://raw.githubusercontent.com/f0x1en/dotfiles/main/install.sh -o /tmp/dotfiles-install.sh
-   ```
-
-3. Run it. Pick one:
-
-   ```sh
-   sh /tmp/dotfiles-install.sh            # full Sway desktop
-   sh /tmp/dotfiles-install.sh --cli      # shell, nvim, tmux, yazi only: servers, VMs without graphics
-   sh /tmp/dotfiles-install.sh --dry-run  # print the packages for this distro, install nothing
-   ```
+| Option | Effect |
+|---|---|
+| none | full Sway desktop (about 1.6 GB of packages on a minimal Debian) |
+| `--cli` | shell, nvim, tmux, yazi only: servers, VMs without graphics (about 260 MB) |
+| `--dry-run` | print the packages for this distro, install nothing (needs git) |
 
 Run it as your normal user, not as root: as root it would configure `/root`.
 It is safe to re-run. Conflicting files are backed up to

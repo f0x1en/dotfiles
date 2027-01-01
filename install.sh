@@ -73,15 +73,6 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *) die "Unsupported distro '${ID:-unknown}'. Supported: Debian/Ubuntu, Arch, Fedora, openSUSE, Void and their derivatives. Add a column for it in packages/packages.txt." ;;
 esac
 
-case "$FAMILY" in
-    debian) git_hint="sudo apt-get install git" ;;
-    arch) git_hint="sudo pacman -S git" ;;
-    fedora) git_hint="sudo dnf install git" ;;
-    suse) git_hint="sudo zypper install git" ;;
-    void) git_hint="sudo xbps-install git" ;;
-esac
-command -v git >/dev/null 2>&1 || die "Install git first: $git_hint"
-
 if [ "$(id -u)" -eq 0 ]; then
     as_root() { "$@"; }
 else
@@ -125,6 +116,13 @@ case "$FAMILY" in
         pkg_install() { as_root xbps-install -uy "$@"; }
         ;;
 esac
+
+if ! command -v git >/dev/null 2>&1; then
+    [ "$DRY_RUN" -eq 0 ] || die "--dry-run needs git. Install it first."
+    say "Installing git..."
+    pkg_refresh || warn "Could not refresh the package index."
+    pkg_install git || die "Could not install git."
+fi
 
 # Extra repos a package line can ask for (see the header of packages.txt).
 enable_extra_repos() {
@@ -262,7 +260,9 @@ while IFS= read -r path; do
     done
 
     target="$HOME/$path"
-    if [ -L "$target" ] || [ -d "$target" ]; then
+    if [ -L "$target" ] && [ "$(readlink "$target")" = "$(git --git-dir="$CFG" show "HEAD:$path")" ]; then
+        continue  # tracked symlink, already right
+    elif [ -L "$target" ] || [ -d "$target" ]; then
         say "Backing up $target"
         backup_path "$target"
     elif [ -e "$target" ]; then
@@ -477,8 +477,9 @@ install_claude_tools() {
     # Anthropic traffic goes only through the local proxy (the killswitch blocks direct).
     if ! command -v claude >/dev/null 2>&1; then
         say "Installing Claude Code through the proxy 127.0.0.1:10808..."
-        curl -fsSL -x http://127.0.0.1:10808 https://claude.ai/install.sh |
-            HTTPS_PROXY=http://127.0.0.1:10808 HTTP_PROXY=http://127.0.0.1:10808 bash ||
+        # Not curl | bash: that hides a failed download.
+        curl -fsSL -x http://127.0.0.1:10808 https://claude.ai/install.sh -o "$tmp/claude.sh" &&
+            HTTPS_PROXY=http://127.0.0.1:10808 HTTP_PROXY=http://127.0.0.1:10808 bash "$tmp/claude.sh" ||
             warn "Could not install Claude Code (is the proxy on 127.0.0.1:10808 up?)."
     fi
     command -v npm >/dev/null 2>&1 || { warn "npm missing; skipped apb (Claude failure hook)."; return 0; }
